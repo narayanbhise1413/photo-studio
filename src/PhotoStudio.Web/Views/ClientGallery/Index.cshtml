@@ -1,0 +1,104 @@
+@model GalleryDetailsViewModel
+@{
+    var g = Model.Gallery;
+    ViewData["Title"] = g.Title;
+    ViewData["HideHeader"] = true;
+    var root = Url.Action("Index", new { token = g.Token })!.TrimEnd('/');
+}
+<section class="section" style="padding-top:140px"><div class="container-fluid px-2 px-md-4">
+    <div class="section-title mb-4"><span class="eyebrow">Your photos</span><h2>@g.Title</h2><div class="divider"></div></div>
+
+    @if (g.FaceSearch)
+    {
+        <div class="glass-card mx-auto mb-4 text-center" style="max-width:560px">
+            <h5 class="text-white"><i class="bi bi-person-bounding-box text-gold me-2"></i>Find my photos</h5>
+            <p class="small text-muted-2 mb-2">Take a selfie and see only the photos you are in.</p>
+            <div class="form-check d-inline-block text-start small mb-3"><input class="form-check-input" type="checkbox" id="agree" /><label class="form-check-label" for="agree">I agree that my face is used to find my photos. My selfie stays on this phone and is not saved.</label></div>
+            <div><label class="btn btn-gold disabled" id="selfieBtn"><i class="bi bi-camera me-1"></i>Take a selfie<input type="file" accept="image/*" capture="user" id="selfie" class="d-none" disabled /></label></div>
+            <div class="small text-warning mt-2" id="faceStatus" role="status"></div>
+        </div>
+    }
+
+    @if (!Model.IsGuest)
+    {
+        <div class="filter-pills">
+            <a href="#" class="active" data-filter="all">All (@Model.Photos.Count)</a>
+            <a href="#" data-filter="liked">❤ Chosen (<span id="likedCount">@Model.Photos.Count(p => p.IsLiked)</span>)</a>
+            <a href="#" data-filter="mine" id="mineTab" hidden>My photos</a>
+        </div>
+        <p class="text-center small text-muted-2">Tap ❤ on the photos you want in your album.</p>
+    }
+    <div class="client-grid" id="grid">
+        @foreach (var p in Model.Photos)
+        {
+            <div class="client-photo @(p.IsLiked ? "liked" : "")" data-id="@p.PublicId">
+                <a href="@root/photo/@p.PublicId" class="glightbox" data-type="image" data-gallery="g"><img src="@root/photo/@p.PublicId" alt="@p.FileName" loading="lazy" /></a>
+                <button type="button" class="like" aria-label="Choose for album" aria-pressed="@(p.IsLiked ? "true" : "false")"><i class="bi bi-heart-fill"></i></button>
+                @if (g.AllowDownload) { <a class="dl" href="@root/download/@p.PublicId" title="Download"><i class="bi bi-download"></i></a> }
+            </div>
+        }
+    </div>
+    @if (!Model.IsGuest && !Model.Photos.Any())
+    {
+        <div class="empty-state"><i class="bi bi-images"></i>The photos are being added. Please check back soon!</div>
+    }
+</div></section>
+<form id="tokenForm">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    @if (g.FaceSearch) { <script src="~/js/faces.js" asp-append-version="true"></script> }
+    <script>
+        (function () {
+            const root = "@root", guest = @(Model.IsGuest ? "true" : "false"), download = @(g.AllowDownload ? "true" : "false");
+            const token = document.querySelector("#tokenForm input").value, grid = document.getElementById("grid");
+            let mine = null;
+
+            // ----- Choose photos for the album
+            grid.addEventListener("click", async e => {
+                const btn = e.target.closest(".like");
+                if (!btn) return;
+                const card = btn.closest(".client-photo"), liked = card.classList.toggle("liked");
+                btn.setAttribute("aria-pressed", liked);
+                const r = await fetch(`${root}/like/${card.dataset.id}?liked=${liked}`, { method: "POST", headers: { RequestVerificationToken: token } }).catch(() => null);
+                if (!r?.ok) { card.classList.toggle("liked"); btn.setAttribute("aria-pressed", !liked); }
+                document.getElementById("likedCount").textContent = grid.querySelectorAll(".liked").length;
+            });
+
+            const tabs = [...document.querySelectorAll("[data-filter]")];
+            const filter = name => {
+                tabs.forEach(t => t.classList.toggle("active", t.dataset.filter === name));
+                grid.querySelectorAll(".client-photo").forEach(c => c.hidden = name === "liked" ? !c.classList.contains("liked") : name === "mine" ? !mine.includes(c.dataset.id) : false);
+            };
+            tabs.forEach(t => t.addEventListener("click", e => { e.preventDefault(); filter(t.dataset.filter); }));
+
+            // ----- Face search
+            const agree = document.getElementById("agree"), selfie = document.getElementById("selfie");
+            if (!agree) return;
+            const status = document.getElementById("faceStatus");
+            agree.addEventListener("change", () => { selfie.disabled = !agree.checked; document.getElementById("selfieBtn").classList.toggle("disabled", !agree.checked); });
+            selfie.addEventListener("change", async () => {
+                const file = selfie.files[0];
+                if (!file) return;
+                selfie.disabled = true;
+                const url = URL.createObjectURL(file);
+                try {
+                    status.textContent = "Loading the AI… (the first time takes a little longer)";
+                    await StudioFaces.load();
+                    status.textContent = "Looking for your face…";
+                    const face = await StudioFaces.findMain(await StudioFaces.image(url));
+                    if (!face) { status.textContent = "No face found. Please take a clear selfie in good light."; return; }
+                    const r = await fetch(root + "/faces", { method: "POST", headers: { RequestVerificationToken: token, "Content-Type": "application/json" }, body: JSON.stringify(face) });
+                    if (!r.ok) throw new Error();
+                    mine = await r.json();
+                    status.textContent = mine.length ? `Found ${mine.length} photo(s) of you! 🎉` : "We could not find you in these photos. Try another selfie.";
+                    if (guest) {
+                        grid.innerHTML = mine.map(id => `<div class="client-photo" data-id="${id}"><a href="${root}/photo/${id}" class="glightbox" data-type="image"><img src="${root}/photo/${id}" alt="Photo"></a>` +
+                            (download ? `<a class="dl" href="${root}/download/${id}" title="Download"><i class="bi bi-download"></i></a>` : "") + "</div>").join("");
+                        if (window.GLightbox) GLightbox({ selector: "#grid .glightbox" });
+                    } else if (mine.length) { document.getElementById("mineTab").hidden = false; filter("mine"); }
+                } catch { status.textContent = "Something went wrong. Please check your internet and try again."; }
+                finally { URL.revokeObjectURL(url); selfie.value = ""; selfie.disabled = !agree.checked; }
+            });
+        })();
+    </script>
+}

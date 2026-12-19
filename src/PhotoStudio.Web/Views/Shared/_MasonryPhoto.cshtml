@@ -1,0 +1,9 @@
+@model PhotoDto
+<a href="@Model.ImageUrl" class="masonry-item glightbox" data-gallery="portfolio" data-title="@Model.Title" data-description="@Model.CategoryName" data-aos="fade-up">
+    <img src="@Model.ImageUrl" alt="@Model.Title" loading="lazy" />
+    <span class="zoom-icon"><i class="bi bi-arrows-fullscreen"></i></span>
+    <div class="overlay">
+        <h6>@Model.Title</h6>
+        <small>@Model.CategoryName</small>
+    </div>
+</a>

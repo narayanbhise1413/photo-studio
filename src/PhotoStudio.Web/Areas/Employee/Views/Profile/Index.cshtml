@@ -1,0 +1,50 @@
+@model EmployeeProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    var e = Model.Employee!;
+}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <form asp-action="Index" method="post" class="panel">
+            <div class="panel-title"><span><i class="bi bi-person-gear text-gold me-2"></i>Personal Details</span></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Email (login ID)</label>
+                    <input value="@e.Email" class="form-control" readonly disabled />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MobileNumber" class="form-label"></label>
+                    <input asp-for="MobileNumber" class="form-control" inputmode="tel" />
+                    <span asp-validation-for="MobileNumber"></span>
+                </div>
+                <div class="col-12 d-flex justify-content-between flex-wrap gap-2 mt-4">
+                    <a class="btn btn-outline-gold" asp-action="ChangePassword"><i class="bi bi-key me-1"></i>Change Password</a>
+                    <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>Save Changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-title"><span><i class="bi bi-briefcase text-gold me-2"></i>Job Details</span></div>
+            <ul class="list-unstyled mb-3 small">
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-muted-2">Employee Code</span><b class="text-gold">@e.EmployeeCode</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-muted-2">Department</span><span class="text-white">@(e.DepartmentName ?? "—")</span></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-muted-2">Designation</span><span class="text-white">@(e.Designation ?? "—")</span></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-muted-2">Joining Date</span><span class="text-white">@e.JoiningDate.ToString("dd MMM yyyy")</span></li>
+                <li class="d-flex justify-content-between pt-2"><span class="text-muted-2">Shift</span><span class="text-white">@e.ShiftStart.ToString("hh:mm tt") – @e.ShiftEnd.ToString("hh:mm tt")</span></li>
+            </ul>
+            <small class="text-muted-2"><i class="bi bi-info-circle me-1"></i>Job details and email are managed by the studio admin.</small>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

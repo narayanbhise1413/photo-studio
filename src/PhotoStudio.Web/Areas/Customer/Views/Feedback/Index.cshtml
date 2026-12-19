@@ -1,0 +1,51 @@
+@model List<FeedbackDto>
+@{
+    ViewData["Title"] = "My Reviews";
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h5 class="text-white mb-0">Your feedback (@Model.Count)</h5>
+            <a class="btn btn-gold btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Write a Review</a>
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="glass-card empty-state"><i class="bi bi-chat-heart"></i>You haven't written any reviews yet.</div>
+        }
+        <div class="row g-4">
+            @foreach (var f in Model)
+            {
+                <div class="col-md-6 col-lg-4" data-aos="fade-up">
+                    <div class="review-card d-flex flex-column">
+                        <div class="d-flex justify-content-between mb-2">
+                            @Ui.Stars(f.Rating)
+                            @if (f.IsApproved)
+                            {
+                                <span class="badge bg-success"><i class="bi bi-globe me-1"></i>Published</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass me-1"></i>Pending</span>
+                            }
+                        </div>
+                        <p class="flex-grow-1">“@f.Comment”</p>
+                        @if (!string.IsNullOrEmpty(f.AdminReply))
+                        {
+                            <div class="admin-reply mb-3"><b class="text-gold">Studio reply:</b> @f.AdminReply</div>
+                        }
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted-2">@Ui.Ago(f.CreatedAt)</small>
+                            <div class="d-flex gap-1">
+                                <a class="btn btn-sm btn-outline-gold" asp-action="Edit" asp-route-id="@f.Id"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" asp-route-id="@f.Id" method="post" data-confirm="Delete this review?">
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

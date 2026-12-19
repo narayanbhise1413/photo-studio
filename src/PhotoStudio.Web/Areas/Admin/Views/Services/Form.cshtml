@@ -1,0 +1,64 @@
+@model ServiceFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Service" : "New Service";
+}
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="ExistingImageUrl" />
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="panel">
+                <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g. Pre-Wedding" />
+                        <span asp-validation-for="Name"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="StartingPrice" class="form-label"></label>
+                        <input asp-for="StartingPrice" class="form-control" type="number" min="0" step="500" />
+                        <span asp-validation-for="StartingPrice"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ShortDescription" class="form-label"></label>
+                        <textarea asp-for="ShortDescription" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Icon" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark-3 border-secondary"><i id="iconPreview" class="bi @Model.Icon text-gold"></i></span>
+                            <input asp-for="Icon" class="form-control" oninput="document.getElementById('iconPreview').className='bi '+this.value+' text-gold'" />
+                        </div>
+                        <small><a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Browse icons</a></small>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="DisplayOrder" class="form-label"></label>
+                        <input asp-for="DisplayOrder" class="form-control" type="number" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label class="form-check-label" asp-for="IsActive">Active</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex gap-2 justify-content-end">
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                        <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>@(isEdit ? "Save Changes" : "Create Service")</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="panel">
+                <label asp-for="Image" class="form-label">Service Image</label>
+                <img id="svcPreview" src="@Model.ExistingImageUrl" class="img-fluid rounded mb-3 @(Model.ExistingImageUrl == null ? "d-none" : "")" alt="Service" />
+                <input asp-for="Image" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" data-preview="#svcPreview" />
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,87 @@
+@{
+    var studio = StudioOptions.Value;
+    var me = ViewBag.Me as EmployeeDto;
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    var a = ViewContext.RouteData.Values["action"]?.ToString();
+    string A(string controller, string? action = null) => c == controller && (action == null || a == action) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] | Employee – @studio.Name</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="~/icons/icon-192.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin" data-bs-theme="dark">
+    <aside class="admin-sidebar" id="sidebar">
+        <a class="brand" asp-area="Employee" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-camera"></i>@studio.Name</a>
+        <nav class="menu">
+            <div class="menu-label">My Work</div>
+            <a class="@A("Dashboard")" asp-area="Employee" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
+            <a class="@A("Attendance", "Calendar")" asp-area="Employee" asp-controller="Attendance" asp-action="Calendar"><i class="bi bi-calendar3"></i>Monthly Calendar</a>
+            <a class="@A("Attendance", "Index")" asp-area="Employee" asp-controller="Attendance" asp-action="Index"><i class="bi bi-clock-history"></i>Attendance History</a>
+
+            <a class="@A("Shoots")" asp-area="Employee" asp-controller="Shoots" asp-action="Index"><i class="bi bi-camera"></i>My Shoots</a>
+            <a class="@A("Salary")" asp-area="Employee" asp-controller="Salary" asp-action="Index"><i class="bi bi-wallet2"></i>My Salary</a>
+
+            <div class="menu-label">Leave</div>
+            <a class="@A("Leaves", "Apply")" asp-area="Employee" asp-controller="Leaves" asp-action="Apply"><i class="bi bi-calendar-plus"></i>Apply Leave</a>
+            <a class="@A("Leaves", "Index")" asp-area="Employee" asp-controller="Leaves" asp-action="Index"><i class="bi bi-calendar2-check"></i>My Leaves</a>
+
+            <div class="menu-label">Account</div>
+            <a class="@A("Profile", "Index")" asp-area="Employee" asp-controller="Profile" asp-action="Index"><i class="bi bi-person-gear"></i>My Profile</a>
+            <a class="@A("Profile", "ChangePassword")" asp-area="Employee" asp-controller="Profile" asp-action="ChangePassword"><i class="bi bi-key"></i>Change Password</a>
+            <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank"><i class="bi bi-box-arrow-up-right"></i>View Website</a>
+        </nav>
+        <div class="user-box">
+            <div class="avatar">@Ui.Initials(me?.FullName ?? "E")</div>
+            <div class="flex-grow-1 small text-truncate">
+                <div class="text-white text-truncate">@me?.FullName</div>
+                <div class="text-muted-2 text-truncate">@me?.EmployeeCode · @(me?.Designation ?? "Employee")</div>
+            </div>
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                <button class="btn btn-sm btn-outline-secondary" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+            </form>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle" aria-label="Menu"><i class="bi bi-list"></i></button>
+            <h1 class="font-head">@ViewData["Title"]</h1>
+            <div class="ms-auto d-flex gap-2">
+                @await RenderSectionAsync("TopActions", required: false)
+            </div>
+        </header>
+        <div class="admin-content">
+            @RenderBody()
+        </div>
+    </div>
+
+    <partial name="_Toast" />
+    <partial name="_ConfirmModal" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const sb = document.getElementById("sidebar"), bd = document.getElementById("sidebarBackdrop");
+            const toggle = () => { sb.classList.toggle("open"); bd.classList.toggle("show"); };
+            document.getElementById("sidebarToggle")?.addEventListener("click", toggle);
+            bd.addEventListener("click", toggle);
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

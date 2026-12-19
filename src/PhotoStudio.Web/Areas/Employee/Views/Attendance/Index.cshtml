@@ -1,0 +1,24 @@
+@model List<AttendanceDto>
+@{
+    ViewData["Title"] = "Attendance History";
+    var month = (DateOnly)ViewBag.Month;
+}
+<div class="panel mb-3">
+    <form method="get" class="d-flex gap-2 flex-wrap align-items-center">
+        <a class="btn btn-sm btn-outline-secondary" asp-route-month="@month.AddMonths(-1).ToString("yyyy-MM")" title="Previous month"><i class="bi bi-chevron-left"></i></a>
+        <input type="month" name="month" value="@month.ToString("yyyy-MM")" class="form-control form-control-sm" style="max-width:180px" onchange="this.form.submit()" />
+        <a class="btn btn-sm btn-outline-secondary" asp-route-month="@month.AddMonths(1).ToString("yyyy-MM")" title="Next month"><i class="bi bi-chevron-right"></i></a>
+        <span class="text-white ms-2">@month.ToString("MMMM yyyy")</span>
+        <a class="btn btn-sm btn-outline-gold ms-auto" asp-action="Calendar" asp-route-month="@month.ToString("yyyy-MM")"><i class="bi bi-calendar3 me-1"></i>Calendar view</a>
+    </form>
+</div>
+<div class="panel">
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><i class="bi bi-clock-history"></i>No attendance in @month.ToString("MMMM yyyy").</div>
+    }
+    else
+    {
+        <partial name="_AttendanceTable" model="Model" />
+    }
+</div>

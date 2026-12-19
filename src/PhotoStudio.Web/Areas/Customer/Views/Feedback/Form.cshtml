@@ -1,0 +1,51 @@
+@model FeedbackFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Review" : "Rate & Review";
+    ViewData["Subtitle"] = "Tell others about your experience with " + StudioOptions.Value.Name + ".";
+    string[] labels = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="glass-card text-center" data-aos="fade-up">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small text-start"></div>
+                    <h5 class="text-white">How would you rate us?</h5>
+                    <div class="star-input my-2">
+                        @for (var s = 5; s >= 1; s--)
+                        {
+                            <input type="radio" id="star@(s)" name="Rating" value="@s" @(Model.Rating == s ? "checked" : "") />
+                            <label for="star@(s)" title="@labels[s]"><i class="bi bi-star-fill"></i></label>
+                        }
+                    </div>
+                    <div class="text-gold mb-3" id="ratingLabel">@labels[Math.Clamp(Model.Rating, 1, 5)]</div>
+                    <span asp-validation-for="Rating"></span>
+
+                    <div class="text-start">
+                        <label asp-for="Comment" class="form-label"></label>
+                        <textarea asp-for="Comment" class="form-control" rows="5" placeholder="What did you love about your shoot? How was the team, the photos, the delivery?"></textarea>
+                        <span asp-validation-for="Comment"></span>
+                    </div>
+                    @if (isEdit)
+                    {
+                        <p class="small text-muted-2 mt-2 mb-0 text-start"><i class="bi bi-info-circle me-1"></i>Edited reviews are re-checked by the studio before being published again.</p>
+                    }
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                        <button class="btn btn-gold"><i class="bi bi-send me-1"></i>@(isEdit ? "Update Review" : "Submit Review")</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const labels = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
+        document.querySelectorAll(".star-input input").forEach(i => i.addEventListener("change", () => document.getElementById("ratingLabel").textContent = labels[i.value]));
+    </script>
+}

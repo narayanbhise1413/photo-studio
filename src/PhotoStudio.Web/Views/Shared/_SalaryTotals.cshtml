@@ -1,0 +1,16 @@
+@model PhotoStudio.Application.Features.Payroll.AccountTotalsDto
+@* Earned / Paid / Deducted / Balance cards for one employee. *@
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-green"><i class="bi bi-plus-circle"></i></div><div><div class="val">@Ui.Money(Model.Earned)</div><small>Total Earned</small></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-blue"><i class="bi bi-cash-stack"></i></div><div><div class="val">@Ui.Money(Model.Paid)</div><small>Total Paid</small></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-pink"><i class="bi bi-dash-circle"></i></div><div><div class="val">@Ui.Money(Model.Deducted)</div><small>Deductions</small></div></div></div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi" style="border-color:@(Model.Due < 0 ? "rgba(255,99,146,.5)" : "rgba(200,161,101,.5)")">
+            <div class="icon @(Model.Due < 0 ? "ic-pink" : "ic-gold")"><i class="bi bi-wallet2"></i></div>
+            <div>
+                <div class="val @(Model.Due < 0 ? "text-danger" : "text-gold")">@Ui.Money(Math.Abs(Model.Due))</div>
+                <small>@(Model.Due > 0 ? "Balance Due (to pay)" : Model.Due < 0 ? "Extra paid / advance to recover" : "All settled ✓")</small>
+            </div>
+        </div>
+    </div>
+</div>

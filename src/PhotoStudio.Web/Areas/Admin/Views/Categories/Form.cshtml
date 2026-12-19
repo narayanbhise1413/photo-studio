@@ -1,0 +1,53 @@
+@model CategoryFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Category" : "New Category";
+}
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="ExistingImageUrl" />
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="panel">
+                <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="e.g. Wedding" />
+                    <span asp-validation-for="Name"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="DisplayOrder" class="form-label"></label>
+                        <input asp-for="DisplayOrder" class="form-control" type="number" />
+                    </div>
+                    <div class="col-sm-6 d-flex align-items-end">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 justify-content-end">
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                    <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>@(isEdit ? "Save Changes" : "Create Category")</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="panel">
+                <label asp-for="CoverImage" class="form-label"></label>
+                <img id="coverPreview" src="@Model.ExistingImageUrl" class="img-fluid rounded mb-3 @(Model.ExistingImageUrl == null ? "d-none" : "")" alt="Cover" />
+                <input asp-for="CoverImage" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" data-preview="#coverPreview" />
+                <small class="text-muted-2">Optional – if empty, the first featured photo of the category is used.</small>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

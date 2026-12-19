@@ -1,0 +1,41 @@
+@* Approve / reject with an optional remark. Open it with a button:
+   <button type="button" data-review="/Admin/Leaves/Review/5" data-approve="false" data-title="Reject leave of Rahul?"> *@
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" id="reviewForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="approve" id="reviewApprove" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewTitle">Review</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="reviewRemark">Remark for the employee <span class="text-muted-2">(optional)</span></label>
+                <textarea name="remark" id="reviewRemark" class="form-control" rows="3" maxlength="300"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn" id="reviewSubmit">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    (function () {
+        const el = document.getElementById("reviewModal");
+        const modal = new bootstrap.Modal(el);
+        document.addEventListener("click", e => {
+            const btn = e.target.closest("[data-review]");
+            if (!btn) return;
+            const approve = btn.dataset.approve === "true";
+            document.getElementById("reviewForm").action = btn.dataset.review;
+            document.getElementById("reviewApprove").value = approve;
+            document.getElementById("reviewTitle").textContent = btn.dataset.title;
+            document.getElementById("reviewRemark").value = "";
+            const submit = document.getElementById("reviewSubmit");
+            submit.className = "btn " + (approve ? "btn-success" : "btn-danger");
+            submit.innerHTML = approve ? '<i class="bi bi-check2 me-1"></i>Approve' : '<i class="bi bi-x-lg me-1"></i>Reject';
+            modal.show();
+        });
+    })();
+</script>

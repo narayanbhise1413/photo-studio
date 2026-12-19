@@ -1,0 +1,60 @@
+@model ShootFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Booking" : "New Booking";
+}
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="panel">
+            <input type="hidden" asp-for="InquiryId" />
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="CustomerId" class="form-label"></label>
+                    <select asp-for="CustomerId" class="form-select" id="customerSelect">
+                        <option value="">— Walk-in customer (no website login) —</option>
+                        @foreach (var c in Model.Customers)
+                        {
+                            <option value="@c.Id" data-name="@c.FullName" data-mobile="@c.MobileNumber">@c.FullName (@c.MobileNumber)</option>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.CustomerId) && Model.Customers.All(c => c.Id != Model.CustomerId))
+                        {
+                            <option value="@Model.CustomerId">@Model.CustomerName (account not found)</option>
+                        }
+                    </select>
+                    <small class="text-muted-2">Choose the account so the customer can follow the work after login.</small>
+                </div>
+                <div class="col-md-6"><label asp-for="CustomerName" class="form-label"></label><input asp-for="CustomerName" class="form-control" /><span asp-validation-for="CustomerName"></span></div>
+                <div class="col-md-6"><label asp-for="MobileNumber" class="form-label"></label><input asp-for="MobileNumber" class="form-control" inputmode="tel" /><span asp-validation-for="MobileNumber"></span></div>
+                <div class="col-md-6"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" placeholder="e.g. Wedding" /><span asp-validation-for="Title"></span></div>
+                <div class="col-md-6"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" /></div>
+                <div class="col-6 col-md-4"><label asp-for="Date" class="form-label"></label><input asp-for="Date" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /></div>
+                <div class="col-6 col-md-4"><label asp-for="StartTime" class="form-label"></label><input asp-for="StartTime" type="time" asp-format="{0:HH:mm}" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="EndDate" class="form-label"></label><input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" /><span asp-validation-for="EndDate"></span></div>
+                <div class="col-12"><label asp-for="Note" class="form-label"></label><textarea asp-for="Note" class="form-control" rows="2"></textarea></div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="AllowClash" class="form-check-input" />
+                        <label asp-for="AllowClash" class="form-check-label">Book anyway, even if another booking is on this date</label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-4">
+                <a class="btn btn-outline-secondary" href="@(isEdit ? Url.Action("Details", new { id = Model.Id }) : Url.Action("Index"))">Cancel</a>
+                <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>@(isEdit ? "Save Changes" : "Add Booking")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById("customerSelect").addEventListener("change", e => {
+            const o = e.target.selectedOptions[0].dataset;
+            if (!o.name) return;
+            document.getElementById("CustomerName").value = o.name;
+            document.getElementById("MobileNumber").value = o.mobile;
+        });
+    </script>
+}

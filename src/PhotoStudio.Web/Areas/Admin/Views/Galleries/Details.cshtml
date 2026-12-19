@@ -1,0 +1,174 @@
+@model GalleryDetailsViewModel
+@{
+    var g = Model.Gallery;
+    ViewData["Title"] = g.Title;
+}
+@section TopActions {
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" title="Back"><i class="bi bi-arrow-left"></i></a>
+}
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <div class="panel-title">Share with the customer</div>
+            <div class="input-group mb-3">
+                <input class="form-control" id="shareLink" value="@ViewBag.Link" readonly aria-label="Link" />
+                <button type="button" class="btn btn-outline-gold" id="copyLink"><i class="bi bi-clipboard me-1"></i>Copy</button>
+            </div>
+            <div class="d-flex gap-4 mb-3">
+                <div><small class="text-muted-2 d-block">Customer PIN (all photos)</small><b class="text-gold fs-4">@g.Pin</b></div>
+                @if (g.FaceSearch)
+                {
+                    <div><small class="text-muted-2 d-block">Guest PIN (only own photos)</small><b class="text-gold fs-4">@g.GuestPin</b></div>
+                }
+            </div>
+            @if (ViewBag.WhatsAppLink is string wa)
+            {
+                <a class="btn btn-whatsapp btn-sm" href="@wa" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Send to customer</a>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <form asp-action="Save" asp-route-id="@g.Id" method="post" class="panel h-100">
+            <div class="row g-3">
+                <div class="col-sm-7"><label class="form-label small" for="title">Name</label><input id="title" name="title" value="@g.Title" class="form-control" maxlength="120" required /></div>
+                <div class="col-sm-5"><label class="form-label small" for="expiresOn">Open until (optional)</label><input id="expiresOn" name="expiresOn" type="date" value="@g.ExpiresOn?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+                <div class="col-12">
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="isActive" value="true" id="isActive" checked="@g.IsActive" /><label class="form-check-label" for="isActive">Gallery is open</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="allowDownload" value="true" id="allowDownload" checked="@g.AllowDownload" /><label class="form-check-label" for="allowDownload">Customer can download photos</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="faceSearch" value="true" id="faceSearch" checked="@g.FaceSearch" /><label class="form-check-label" for="faceSearch">AI face search for guests</label></div>
+                    <small class="text-muted-2">Turn on face search only with the customer's permission. Turning it off deletes the face data.</small>
+                </div>
+            </div>
+            <div class="text-end mt-2"><button class="btn btn-gold btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+
+@if (g.FaceSearch && g.NotIndexed > 0)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-person-bounding-box me-1"></i><b>@g.NotIndexed</b> photo(s) are not ready for face search yet. <span id="faceStatus"></span></span>
+        <button type="button" class="btn btn-sm btn-warning" id="findFaces">Find faces now</button>
+    </div>
+}
+
+<div class="panel mb-3">
+    <label class="dropzone d-block mb-0" id="drop">
+        <i class="bi bi-cloud-upload"></i>
+        <div class="mt-2">Click or drag photos here</div>
+        <small>JPG, PNG or WEBP, up to 40 MB each</small>
+        <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple class="d-none" />
+    </label>
+    <div id="uploadBox" class="mt-3" hidden>
+        <div class="progress" style="height:20px"><div class="progress-bar bg-warning text-dark" id="uploadBar"></div></div>
+        <div class="small text-danger mt-2" id="uploadErrors"></div>
+        <a class="btn btn-sm btn-gold mt-2" id="uploadDone" href="" hidden>Show the photos</a>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">
+        <span>@g.PhotoCount photos · ❤ @g.LikedCount chosen</span>
+        @if (g.LikedCount > 0)
+        {
+            <span class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-gold" id="onlyLiked">Show only chosen</button>
+                <button type="button" class="btn btn-sm btn-outline-gold" id="copyNames" data-names="@string.Join("\n", Model.Photos.Where(p => p.IsLiked).Select(p => p.FileName))">Copy file names</button>
+            </span>
+        }
+    </div>
+    @if (!Model.Photos.Any())
+    {
+        <div class="empty-state"><i class="bi bi-images"></i>No photos yet.</div>
+    }
+    <div class="photo-grid">
+        @foreach (var p in Model.Photos)
+        {
+            <div class="photo-tile" data-liked="@(p.IsLiked ? "1" : "0")">
+                <img src="@Url.Action("Photo", new { id = g.Id, photo = p.PublicId })" alt="@p.FileName" loading="lazy" @(p.FacesIndexed ? "" : $"data-face-id={p.Id}") />
+                @if (p.IsLiked) { <span class="tile-star on d-grid" style="place-items:center">❤</span> }
+                <div class="tile-info"><h6 title="@p.FileName">@p.FileName</h6></div>
+                <div class="tile-actions">
+                    <form asp-action="DeletePhoto" asp-route-id="@p.Id" method="post" data-confirm="Delete @p.FileName?"><button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+<form asp-action="Delete" asp-route-id="@g.Id" method="post" class="text-end mt-3" id="tokenForm" data-confirm="Delete this gallery with all @g.PhotoCount photos?">
+    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete gallery</button>
+</form>
+
+@section Scripts {
+    <script src="~/js/faces.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const token = document.querySelector("#tokenForm input[name=__RequestVerificationToken]").value;
+            const copy = (text, btn) => navigator.clipboard.writeText(text).then(() => { const old = btn.innerHTML; btn.textContent = "Copied ✓"; setTimeout(() => btn.innerHTML = old, 1500); });
+            document.getElementById("copyLink").addEventListener("click", e => copy(document.getElementById("shareLink").value, e.currentTarget));
+            document.getElementById("copyNames")?.addEventListener("click", e => copy(e.currentTarget.dataset.names.replaceAll("\\n", "\n"), e.currentTarget));
+            document.getElementById("onlyLiked")?.addEventListener("click", e => {
+                const on = e.currentTarget.classList.toggle("active");
+                document.querySelectorAll("[data-liked='0']").forEach(t => t.hidden = on);
+            });
+
+            // ----- Upload: one photo at a time, each with a smaller preview made here in the browser
+            const input = document.getElementById("files"), drop = document.getElementById("drop");
+            async function preview(file) {
+                const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+                const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+                canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+                bmp.close();
+                return new Promise(ok => canvas.toBlob(ok, "image/jpeg", .82));
+            }
+            async function upload(files) {
+                if (!files.length) return;
+                const bar = document.getElementById("uploadBar"), errors = document.getElementById("uploadErrors"), done = document.getElementById("uploadDone");
+                document.getElementById("uploadBox").hidden = false; done.hidden = true; errors.textContent = ""; input.disabled = true;
+                const leave = e => e.preventDefault();
+                window.addEventListener("beforeunload", leave);
+                let n = 0, failed = 0;
+                for (const file of files) {
+                    try {
+                        const data = new FormData();
+                        data.append("original", file); data.append("preview", await preview(file), "preview.jpg");
+                        const r = await fetch("@Url.Action("Upload", new { id = g.Id })", { method: "POST", headers: { RequestVerificationToken: token }, body: data });
+                        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "upload failed");
+                    } catch (e) {
+                        failed++;
+                        errors.append(`${file.name}: ${e.message || "not a photo"}`, document.createElement("br"));
+                    }
+                    n++;
+                    bar.style.width = Math.round(n / files.length * 100) + "%"; bar.textContent = `${n} / ${files.length}`;
+                }
+                window.removeEventListener("beforeunload", leave);
+                input.disabled = false;
+                if (failed) done.hidden = false; else location.reload();
+            }
+            input.addEventListener("change", () => upload([...input.files]));
+            ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+            ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+            drop.addEventListener("drop", e => { if (!input.disabled) upload([...e.dataTransfer.files]); });
+
+            // ----- Face search: detect the faces of every new photo
+            document.getElementById("findFaces")?.addEventListener("click", async e => {
+                const btn = e.currentTarget, status = document.getElementById("faceStatus");
+                btn.disabled = true; status.textContent = "Loading the AI…";
+                try {
+                    await StudioFaces.load();
+                    const photos = [...document.querySelectorAll("img[data-face-id]")];
+                    let n = 0;
+                    for (const p of photos) {
+                        status.textContent = `${++n} / ${photos.length}`;
+                        const faces = await StudioFaces.findAll(await StudioFaces.image(p.src));
+                        const r = await fetch("@Url.Action("Faces", new { id = "" })/" + p.dataset.faceId, { method: "POST", headers: { RequestVerificationToken: token, "Content-Type": "application/json" }, body: JSON.stringify(faces) });
+                        if (!r.ok) throw new Error();
+                    }
+                    location.reload();
+                } catch { status.textContent = "Something went wrong. Check the internet and try again."; btn.disabled = false; }
+            });
+        })();
+    </script>
+}

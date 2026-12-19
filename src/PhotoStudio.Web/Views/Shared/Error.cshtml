@@ -1,0 +1,16 @@
+@model string
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<section class="section">
+    <div class="container text-center">
+        <div class="text-gold" style="font-size:5rem"><i class="bi bi-camera-video-off"></i></div>
+        <h3 class="text-white mt-3">Something went wrong</h3>
+        <p class="text-muted-2">We are sorry – an unexpected error occurred. Please try again.</p>
+        @if (!string.IsNullOrEmpty(Model))
+        {
+            <p class="small text-muted-2">Request ID: <code>@Model</code></p>
+        }
+        <a class="btn btn-gold mt-3" asp-area="" asp-controller="Home" asp-action="Index">Back to Home</a>
+    </div>
+</section>

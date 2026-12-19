@@ -1,0 +1,66 @@
+@model List<LeaveDto>
+@{
+    ViewData["Title"] = "Leave Approval";
+    var current = (LeaveStatus?)ViewBag.Status;
+}
+<div class="panel mb-3">
+    <div class="status-tabs">
+        <a asp-action="Index" class="@(current == null ? "active" : "")">All</a>
+        @foreach (var s in Enum.GetValues<LeaveStatus>())
+        {
+            <a asp-action="Index" asp-route-status="@s" class="@(current == s ? "active" : "")">@s</a>
+        }
+    </div>
+</div>
+
+<div class="panel">
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><i class="bi bi-calendar2-x"></i>No leave requests.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead><tr><th>Employee</th><th>Leave</th><th class="d-none d-md-table-cell">Reason</th><th>Status</th><th class="d-none d-lg-table-cell">Applied</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model)
+                    {
+                        <tr>
+                            <td><div class="text-white">@l.EmployeeName</div><small class="text-gold">@l.EmployeeCode</small></td>
+                            <td class="small">
+                                <span class="badge bg-dark border border-secondary">@l.Type</span> <b>@l.Days</b> day(s)<br />
+                                <span class="text-muted-2">@l.FromDate.ToString("dd MMM")@(l.ToDate != l.FromDate ? " – " + l.ToDate.ToString("dd MMM yyyy") : " " + l.FromDate.Year)</span>
+                            </td>
+                            <td class="d-none d-md-table-cell small" style="max-width:320px">@l.Reason</td>
+                            <td>
+                                <span class="badge rounded-pill @Ui.StatusClass(l.Status)">@l.Status</span>
+                                @if (!string.IsNullOrEmpty(l.AdminRemark)) { <div class="small text-muted-2 mt-1">@l.AdminRemark</div> }
+                            </td>
+                            <td class="d-none d-lg-table-cell small text-muted-2">@Ui.Ago(l.CreatedAt)</td>
+                            <td class="text-end text-nowrap">
+                                @if (l.Status is LeaveStatus.Pending or LeaveStatus.Rejected)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-success" title="Approve" data-review="@Url.Action("Review", new { id = l.Id })" data-approve="true"
+                                            data-title="Approve @l.Days day(s) @l.Type leave for @l.EmployeeName?"><i class="bi bi-check2"></i></button>
+                                }
+                                @if (l.Status is LeaveStatus.Pending or LeaveStatus.Approved)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-warning" title="Reject" data-review="@Url.Action("Review", new { id = l.Id })" data-approve="false"
+                                            data-title="Reject leave of @l.EmployeeName?"><i class="bi bi-x-lg"></i></button>
+                                }
+                                <form class="d-inline" asp-action="Delete" asp-route-id="@l.Id" method="post" data-confirm="Delete this leave request of @l.EmployeeName?">
+                                    <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ReviewModal" />
+}

@@ -1,0 +1,175 @@
+@model PayrollAccountViewModel
+@{
+    var a = Model.Account;
+    var e = a.Employee;
+    var s = Model.Suggestion;
+    var month = new DateOnly(s.Year, s.Month, 1);
+    var today = StudioClock.Today.ToString("yyyy-MM-dd");
+    ViewData["Title"] = $"Salary Account – {e.FullName}";
+}
+@section TopActions {
+    <a class="btn btn-outline-gold btn-sm" asp-action="Csv" asp-route-id="@e.Id"><i class="bi bi-file-earmark-spreadsheet me-1"></i><span class="d-none d-sm-inline">Excel (CSV)</span></a>
+    <button type="button" class="btn btn-outline-gold btn-sm" onclick="window.print()"><i class="bi bi-printer"></i></button>
+}
+
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <div class="avatar">@Ui.Initials(e.FullName)</div>
+    <div>
+        <div class="text-white fs-5">@e.FullName <small class="text-gold">@e.EmployeeCode</small></div>
+        <small class="text-muted-2">@(e.Designation ?? "Employee") · @(e.DepartmentName ?? "No department") · Monthly salary <b class="text-white">@(e.MonthlySalary > 0 ? Ui.Money(e.MonthlySalary) : "not set")</b>
+            · <a asp-controller="Employees" asp-action="Edit" asp-route-id="@e.Id">edit</a></small>
+    </div>
+    <div class="ms-auto small text-muted-2">Last payment: <b class="text-white">@(a.LastPayment?.ToString("dd MMM yyyy") ?? "—")</b></div>
+</div>
+
+<partial name="_SalaryTotals" model="a.Totals" />
+
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="panel">
+            <ul class="nav nav-pills nav-fill mb-3 small" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabSalary" type="button"><i class="bi bi-calendar-month me-1"></i>Add Salary</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPay" type="button"><i class="bi bi-cash-coin me-1"></i>Pay Money</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabOther" type="button"><i class="bi bi-plus-slash-minus me-1"></i>Other</button></li>
+            </ul>
+            <div class="tab-content">
+                <!-- Monthly salary (earning) -->
+                <div class="tab-pane fade show active" id="tabSalary">
+                    <form method="get" class="mb-3">
+                        <input type="hidden" name="id" value="@e.Id" />
+                        <label class="form-label small">Salary for month</label>
+                        <input type="month" name="month" value="@month.ToString("yyyy-MM")" class="form-control" onchange="this.form.submit()" />
+                    </form>
+                    @if (s.AlreadyAdded)
+                    {
+                        <div class="alert alert-success py-2 small"><i class="bi bi-check-circle me-1"></i>Salary for <b>@month.ToString("MMMM yyyy")</b> is already added. Pick another month, or delete that entry in the account to change it.</div>
+                    }
+                    else
+                    {
+                        <div class="rounded-3 p-3 mb-3 small" style="background:var(--dark-3)">
+                            <div class="d-flex justify-content-between"><span class="text-muted-2">Working days (excl. Sundays)</span><b>@s.WorkingDays</b></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted-2">Paid days (present + paid leave)</span><b class="text-success">@s.PaidDays</b></div>
+                            @if (s.PendingDays > 0)
+                            {
+                                <div class="d-flex justify-content-between text-warning"><span>Attendance waiting for approval</span><b>@s.PendingDays</b></div>
+                            }
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between"><span class="text-muted-2">@Ui.Money(s.MonthlySalary) × @s.PaidDays / @s.WorkingDays</span><b class="text-gold">@Ui.Money(s.SuggestedAmount)</b></div>
+                        </div>
+                        <form asp-action="AddEntry" method="post">
+                            <input type="hidden" name="EmployeeId" value="@e.Id" />
+                            <input type="hidden" name="Type" value="@TransactionType.Salary" />
+                            <input type="hidden" name="SalaryMonth" value="@month.ToString("yyyy-MM")" />
+                            <label class="form-label small">Salary amount</label>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">₹</span>
+                                <input name="Amount" id="salaryAmount" type="number" min="1" step="0.01" class="form-control" value="@s.SuggestedAmount.ToString("0.##")" required />
+                            </div>
+                            <div class="d-flex gap-2 mb-3 flex-wrap">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-fill="#salaryAmount" data-value="@s.SuggestedAmount.ToString("0.##")">As per attendance</button>
+                                @if (s.MonthlySalary > 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-fill="#salaryAmount" data-value="@s.MonthlySalary.ToString("0.##")">Full salary @Ui.Money(s.MonthlySalary)</button>
+                                }
+                            </div>
+                            <input type="hidden" name="Date" value="@today" />
+                            <input name="Note" class="form-control mb-3" maxlength="300" placeholder="Note (optional)" />
+                            <button class="btn btn-gold w-100"><i class="bi bi-plus-circle me-1"></i>Add @month.ToString("MMMM") Salary</button>
+                        </form>
+                    }
+                </div>
+
+                <!-- Payment / advance -->
+                <div class="tab-pane fade" id="tabPay">
+                    <form asp-action="AddEntry" method="post">
+                        <input type="hidden" name="EmployeeId" value="@e.Id" />
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <input type="radio" class="btn-check" name="Type" id="tPayment" value="@TransactionType.Payment" checked />
+                            <label class="btn btn-outline-gold" for="tPayment">Salary Payment</label>
+                            <input type="radio" class="btn-check" name="Type" id="tAdvance" value="@TransactionType.Advance" />
+                            <label class="btn btn-outline-gold" for="tAdvance">Advance</label>
+                        </div>
+                        <label class="form-label small">Amount paid</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">₹</span>
+                            <input name="Amount" id="payAmount" type="number" min="1" step="0.01" class="form-control" value="@(a.Totals.Due > 0 ? a.Totals.Due.ToString("0.##") : "")" required />
+                        </div>
+                        @if (a.Totals.Due > 0)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-fill="#payAmount" data-value="@a.Totals.Due.ToString("0.##")">Pay full balance @Ui.Money(a.Totals.Due)</button>
+                        }
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small">Paid by</label>
+                                <select name="Mode" class="form-select">
+                                    @foreach (var m in Ui.PaymentModes)
+                                    {
+                                        <option value="@m">@Ui.Words(m)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Date</label>
+                                <input name="Date" type="date" value="@today" max="@today" class="form-control" required />
+                            </div>
+                        </div>
+                        <input name="Note" class="form-control mb-3" maxlength="300" placeholder="Note (optional) – e.g. UPI ref no." />
+                        <button class="btn btn-gold w-100"><i class="bi bi-cash-coin me-1"></i>Record Payment</button>
+                    </form>
+                </div>
+
+                <!-- Shoot fee / bonus / overtime / deduction -->
+                <div class="tab-pane fade" id="tabOther">
+                    <form asp-action="AddEntry" method="post">
+                        <input type="hidden" name="EmployeeId" value="@e.Id" />
+                        <label class="form-label small">Type</label>
+                        <select name="Type" class="form-select mb-3">
+                            <option value="@TransactionType.ShootFee">Shoot Fee (per event) – adds to due</option>
+                            <option value="@TransactionType.Bonus">Bonus – adds to due</option>
+                            <option value="@TransactionType.Overtime">Overtime – adds to due</option>
+                            <option value="@TransactionType.Deduction">Deduction / Fine – reduces due</option>
+                        </select>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small">Amount</label>
+                                <div class="input-group"><span class="input-group-text">₹</span><input name="Amount" type="number" min="1" step="0.01" class="form-control" required /></div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Date</label>
+                                <input name="Date" type="date" value="@today" max="@today" class="form-control" required />
+                            </div>
+                        </div>
+                        <input name="Note" class="form-control mb-3" maxlength="300" placeholder="e.g. Patil wedding – 2 days" />
+                        <button class="btn btn-gold w-100"><i class="bi bi-plus-circle me-1"></i>Add Entry</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-title">Account Statement <small class="text-muted-2">newest first</small></div>
+            <partial name="_SalaryLedger" model="a" view-data='new ViewDataDictionary(ViewData) { ["CanDelete"] = true }' />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => {
+            const input = document.querySelector(b.dataset.fill);
+            input.value = b.dataset.value; input.focus();
+        }));
+        // Keep the open tab after the page reloads (e.g. after recording a payment).
+        (function () {
+            const key = "payrollTab";
+            try {
+                const saved = sessionStorage.getItem(key);
+                if (saved) document.querySelector(`[data-bs-target="${saved}"]`)?.click();
+                document.querySelectorAll('[data-bs-toggle="pill"]').forEach(t => t.addEventListener("shown.bs.tab", () => sessionStorage.setItem(key, t.dataset.bsTarget)));
+            } catch { }
+        })();
+    </script>
+}

@@ -1,0 +1,254 @@
+@model HomeViewModel
+@{
+    var studio = StudioOptions.Value;
+    ViewData["Title"] = "Home";
+    ViewData["HideHeader"] = true;
+    var heroImages = Model.Featured.Take(5).Select(p => p.ImageUrl).ToList();
+    if (heroImages.Count == 0) heroImages.Add("https://picsum.photos/seed/hero-default/1920/1080");
+    string HeroUrl(string url) => url.Contains("picsum.photos") ? System.Text.RegularExpressions.Regex.Replace(url, @"/\d+/\d+$", "/1920/1080") : url;
+    var photo = (int i) => Model.Featured.ElementAtOrDefault(i)?.ImageUrl ?? $"https://picsum.photos/seed/why{i}/900/1100";
+}
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+    <div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5000">
+        <div class="carousel-inner">
+            @for (var i = 0; i < heroImages.Count; i++)
+            {
+                <div class="carousel-item @(i == 0 ? "active" : "")">
+                    <img src="@HeroUrl(heroImages[i])" alt="@studio.Name portfolio @(i + 1)" />
+                </div>
+            }
+        </div>
+    </div>
+    <div class="hero-overlay">
+        <div>
+            <div class="hero-eyebrow mb-3" data-aos="fade-down">Welcome to @studio.Name</div>
+            <h1 data-aos="zoom-out" data-aos-delay="150">Capturing <em>Stories</em><br />Of Love &amp; Life</h1>
+            <p class="lead" data-aos="fade-up" data-aos-delay="300">Fine-art wedding, pre-wedding, maternity &amp; portrait photography crafted with emotion, culture and timeless elegance.</p>
+            <div class="d-flex gap-3 justify-content-center flex-wrap" data-aos="fade-up" data-aos-delay="450">
+                <a class="btn btn-gold" asp-controller="Gallery" asp-action="Index"><i class="bi bi-images me-2"></i>View Portfolio</a>
+                <a class="btn btn-outline-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create"><i class="bi bi-calendar-heart me-2"></i>Book Your Shoot</a>
+            </div>
+        </div>
+    </div>
+    <a href="#stats" class="scroll-down" aria-label="Scroll down"><i class="bi bi-chevron-double-down"></i></a>
+</section>
+
+<!-- ===== STATS ===== -->
+<div class="container stats-bar" id="stats">
+    <div class="row g-3">
+        <div class="col-6 col-lg-3" data-aos="fade-up"><div class="stat-card"><div class="num" data-count="@studio.YearsOfExperience" data-suffix="+">0</div><div class="label">Years Experience</div></div></div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="100"><div class="stat-card"><div class="num" data-count="@Model.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)">0</div><div class="label">Average Rating</div></div></div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="200"><div class="stat-card"><div class="num" data-count="@Model.Rating.Count" data-suffix="+">0</div><div class="label">Happy Reviews</div></div></div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="300"><div class="stat-card"><div class="num" data-count="@Model.Services.Count">0</div><div class="label">Photo Services</div></div></div>
+    </div>
+</div>
+
+<!-- ===== INTRO ===== -->
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-9" data-aos="fade-up">
+                <span class="hero-eyebrow">Stories of the Land</span>
+                <h2 class="text-white mt-3 mb-4" style="font-size:clamp(1.7rem,3.5vw,2.6rem)">Every frame holds a feeling. We are here to <span class="text-gold fst-italic">preserve it forever.</span></h2>
+                <p class="text-muted-2 fs-6">We blend India’s vibrant culture, architecture and raw emotions into photographs that feel like poetry. From the first glance at your wedding to the tiny fingers of your newborn, @studio.Name tells your story with honesty, art and heart.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== CATEGORIES ===== -->
+@if (Model.Categories.Any())
+{
+    <section class="section pt-0">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <span class="eyebrow">Trending Portfolios</span>
+                <h2>Explore Our Work</h2>
+                <div class="divider"></div>
+            </div>
+            <div class="row g-3 g-md-4">
+                @foreach (var (cat, i) in Model.Categories.Select((c, i) => (c, i)))
+                {
+                    <div class="col-6 col-md-4" data-aos="zoom-in" data-aos-delay="@(i % 3 * 100)">
+                        <a class="cat-card" asp-controller="Gallery" asp-action="Index" asp-route-category="@cat.Slug">
+                            <img src="@(cat.CoverImageUrl ?? "https://picsum.photos/seed/" + cat.Slug + "/900/1100")" alt="@cat.Name" loading="lazy" />
+                            <span class="cat-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                            <div class="cat-info">
+                                <span>@cat.PhotoCount Photos</span>
+                                <h3>@cat.Name</h3>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ===== FEATURED GALLERY ===== -->
+@if (Model.Featured.Any())
+{
+    <section class="section bg-dark-2">
+        <div class="container-fluid px-2 px-md-4">
+            <div class="section-title" data-aos="fade-up">
+                <span class="eyebrow">Featured Frames</span>
+                <h2>Moments We Love</h2>
+                <div class="divider"></div>
+            </div>
+            <div class="masonry">
+                @foreach (var p in Model.Featured)
+                {
+                    <partial name="_MasonryPhoto" model="p" />
+                }
+            </div>
+            <div class="text-center mt-5"><a class="btn btn-outline-gold" asp-controller="Gallery" asp-action="Index">View Full Gallery <i class="bi bi-arrow-right ms-1"></i></a></div>
+        </div>
+    </section>
+}
+
+<!-- ===== REELS ===== -->
+@if (Model.Reels.Any())
+{
+    <section class="section">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <span class="eyebrow">Latest Reels</span>
+                <h2>Stories in Motion</h2>
+                <div class="divider"></div>
+            </div>
+            <div class="reel-strip">
+                @foreach (var r in Model.Reels)
+                {
+                    <div data-aos="fade-up"><partial name="_ReelCard" model="r" /></div>
+                }
+            </div>
+            <div class="text-center mt-5"><a class="btn btn-outline-gold" asp-controller="Reels" asp-action="Index">Watch All Reels <i class="bi bi-arrow-right ms-1"></i></a></div>
+        </div>
+    </section>
+}
+
+<!-- ===== WHY CHOOSE US ===== -->
+<section class="section">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6" data-aos="fade-right">
+                <div class="why-collage">
+                    <img class="img-main" src="@photo(0)" alt="Our work" loading="lazy" />
+                    <img class="img-small" src="@photo(1)" alt="Our work" loading="lazy" />
+                    <div class="exp-badge"><b>@studio.YearsOfExperience+</b><small>Years of<br />Experience</small></div>
+                </div>
+            </div>
+            <div class="col-lg-6" data-aos="fade-left">
+                <span class="hero-eyebrow">Why Choose Us?</span>
+                <h2 class="text-white mt-2 mb-4" style="font-size:clamp(1.8rem,3.5vw,2.7rem)">Memories That Last <span class="text-gold fst-italic">a Lifetime</span></h2>
+                <div class="feature-item"><div class="icon"><i class="bi bi-award"></i></div><div><h5>@studio.YearsOfExperience+ Years of Experience</h5><p>Hundreds of weddings and events covered across Maharashtra and beyond.</p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-book-half"></i></div><div><h5>Special Attention on Stories</h5><p>We don’t just click pictures – we narrate your journey frame by frame.</p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-gem"></i></div><div><h5>Premium Albums &amp; Edits</h5><p>Hand-crafted colour grading and luxury albums printed to last generations.</p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-lightning-charge"></i></div><div><h5>On-time Delivery</h5><p>Sneak peeks within 72 hours and full delivery on a committed timeline.</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== SERVICES ===== -->
+@if (Model.Services.Any())
+{
+    <section class="section bg-dark-2">
+        <div class="container">
+            <div class="section-title" data-aos="fade-up">
+                <span class="eyebrow">What We Do</span>
+                <h2>Our Services</h2>
+                <div class="divider"></div>
+            </div>
+            <div class="row g-4">
+                @foreach (var (s, i) in Model.Services.Select((s, i) => (s, i)))
+                {
+                    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="@(i % 4 * 100)">
+                        <partial name="_ServiceCard" model="s" />
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ===== TESTIMONIALS ===== -->
+<section class="section">
+    <div class="container">
+        <div class="section-title" data-aos="fade-up">
+            <span class="eyebrow">Kind Words</span>
+            <h2>What Our Clients Say</h2>
+            <div class="divider"></div>
+        </div>
+        <div class="row g-4 align-items-stretch">
+            <div class="col-lg-3" data-aos="fade-right">
+                <div class="glass-card text-center h-100 d-flex flex-column justify-content-center">
+                    <div class="rating-big">@Model.Rating.Average.ToString("0.0")</div>
+                    <div class="fs-5 my-2">@Ui.Stars(Model.Rating.Average)</div>
+                    <p class="text-muted-2 mb-4">Based on @Model.Rating.Count reviews</p>
+                    <a class="btn btn-gold btn-sm mb-2" asp-area="Customer" asp-controller="Feedback" asp-action="Create"><i class="bi bi-pencil-square me-1"></i>Write a Review</a>
+                    <a class="btn btn-link text-gold btn-sm" asp-controller="Reviews" asp-action="Index">Read all reviews</a>
+                </div>
+            </div>
+            <div class="col-lg-9">
+                @if (Model.Reviews.Any())
+                {
+                    <div class="row g-4">
+                        @foreach (var (r, i) in Model.Reviews.Take(6).Select((r, i) => (r, i)))
+                        {
+                            <div class="col-md-6 col-xl-4" data-aos="fade-up" data-aos-delay="@(i % 3 * 100)">
+                                <partial name="_ReviewCard" model="r" />
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state"><i class="bi bi-chat-heart"></i>Be the first to share your experience!</div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta-band" style="background-image:url('@HeroUrl(photo(2))')">
+    <div class="container" data-aos="zoom-in">
+        <span class="hero-eyebrow">Let’s Create Magic</span>
+        <h2 class="my-3">Ready to tell your story?</h2>
+        <p class="text-light opacity-75 mb-4">Dates fill up fast – send us an inquiry and we will reply on WhatsApp within hours.</p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a class="btn btn-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create"><i class="bi bi-send me-2"></i>Send Inquiry</a>
+            <a class="btn btn-whatsapp" href="https://wa.me/@studio.WhatsAppNumber?text=@Uri.EscapeDataString("Hi, I want to book a photoshoot.")" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-2"></i>WhatsApp Us</a>
+        </div>
+    </div>
+</section>
+
+<!-- ===== QUICK CONTACT ===== -->
+<section class="section">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-5" data-aos="fade-right">
+                <span class="hero-eyebrow">Get In Touch</span>
+                <h2 class="text-white mt-2 mb-3">Have a question?</h2>
+                <p class="text-muted-2 mb-4">Drop a quick message – no account needed. For bookings, create a free account to track your inquiry status and share feedback.</p>
+                <div class="feature-item"><div class="icon"><i class="bi bi-telephone"></i></div><div><h5>Call Us</h5><p><a href="tel:@studio.Phone.Replace(" ", "")">@studio.Phone</a></p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-envelope"></i></div><div><h5>Email</h5><p><a href="mailto:@studio.Email">@studio.Email</a></p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-geo-alt"></i></div><div><h5>Studio</h5><p>@studio.Address</p></div></div>
+            </div>
+            <div class="col-lg-7" data-aos="fade-left">
+                <partial name="_ContactForm" model="Model.Contact" />
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (Model.Reels.Any())
+    {
+        <partial name="_ReelPlayer" />
+    }
+}

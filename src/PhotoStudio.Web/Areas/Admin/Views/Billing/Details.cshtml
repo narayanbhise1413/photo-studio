@@ -1,0 +1,106 @@
+@model BillDetailsDto
+@{
+    var b = Model.Bill;
+    var today = StudioClock.Today.ToString("yyyy-MM-dd");
+    ViewData["Title"] = $"Payments – {b.CustomerName}";
+}
+@section TopActions {
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" title="Back"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-outline-gold btn-sm" asp-action="Edit" asp-route-id="@b.Id"><i class="bi bi-pencil me-1"></i><span class="d-none d-sm-inline">Edit</span></a>
+    <button type="button" class="btn btn-outline-gold btn-sm" onclick="window.print()" title="Print"><i class="bi bi-printer"></i></button>
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h4 class="text-white mb-1">@b.CustomerName <span class="badge rounded-pill fs-6 @Ui.StatusClass(b.Status)">@Ui.Label(b.Status)</span></h4>
+        <div class="small text-muted-2">@b.Title@(b.EventDate is { } d ? " · " + d.ToString("dd MMM yyyy") : "") · @b.MobileNumber</div>
+        @if (!string.IsNullOrEmpty(b.Note)) { <div class="small mt-1">@b.Note</div> }
+    </div>
+    <div class="d-flex gap-2 d-print-none">
+        @if (b.InquiryId is { } inquiryId)
+        {
+            <a class="btn btn-sm btn-outline-light" asp-controller="Inquiries" asp-action="Details" asp-route-id="@inquiryId">Inquiry #@inquiryId</a>
+        }
+        <a class="btn btn-sm btn-whatsapp" href="@ViewBag.ReminderLink" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Send on WhatsApp</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-4"><div class="kpi"><div class="icon ic-gold"><i class="bi bi-receipt"></i></div><div><div class="val">@Ui.Money(b.Net)</div><small>Total Amount@(b.Discount > 0 ? $" ({Ui.Money(b.TotalAmount)} − {Ui.Money(b.Discount)} discount)" : "")</small></div></div></div>
+    <div class="col-6 col-md-4"><div class="kpi"><div class="icon ic-green"><i class="bi bi-cash-stack"></i></div><div><div class="val">@Ui.Money(b.Paid)</div><small>Paid</small></div></div></div>
+    <div class="col-6 col-md-4"><div class="kpi"><div class="icon ic-pink"><i class="bi bi-hourglass-split"></i></div><div><div class="val" id="remaining">@Ui.Money(b.Remaining)</div><small>Remaining</small></div></div></div>
+</div>
+<div class="progress mb-4" style="height:10px" role="progressbar" aria-label="Paid" aria-valuenow="@b.PaidPercent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width:@b.PaidPercent%"></div></div>
+
+<div class="row g-3">
+    <div class="col-lg-4 d-print-none">
+        @if (b.Remaining > 0)
+        {
+            <form asp-action="AddPayment" asp-route-id="@b.Id" method="post" class="panel">
+                <div class="panel-title">Receive Payment</div>
+                <label class="form-label small" for="amount">Amount (₹)</label>
+                <input id="amount" name="amount" type="number" min="0.01" max="@b.Remaining.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" required />
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-3" onclick="document.getElementById('amount').value=document.getElementById('amount').max">Full remaining @Ui.Money(b.Remaining)</button>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small" for="mode">Paid by</label>
+                        <select id="mode" name="mode" class="form-select">
+                            @foreach (var m in Ui.PaymentModes)
+                            {
+                                <option value="@m">@Ui.Words(m)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="date">Date</label>
+                        <input id="date" name="date" type="date" value="@today" max="@today" class="form-control" required />
+                    </div>
+                </div>
+                <input name="note" class="form-control mb-3" maxlength="300" placeholder="Note (optional), e.g. UPI ref no." />
+                <button class="btn btn-gold w-100"><i class="bi bi-cash-coin me-1"></i>Save Payment</button>
+            </form>
+        }
+        else
+        {
+            <div class="panel text-center text-success"><i class="bi bi-check-circle fs-1 d-block mb-2"></i>Full payment received</div>
+        }
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="panel-title">Payment History</div>
+            @if (!Model.Payments.Any())
+            {
+                <div class="empty-state"><i class="bi bi-cash"></i>No payment received yet.</div>
+                <form asp-action="Delete" asp-route-id="@b.Id" method="post" class="text-end" data-confirm="Delete this bill of @b.CustomerName?">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete bill</button>
+                </form>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark-custom align-middle mb-0">
+                        <thead><tr><th>Date</th><th>Paid by</th><th class="text-end">Amount</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.Payments)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@p.Date.ToString("dd MMM yyyy")</td>
+                                    <td>@Ui.Words(p.Mode)<div class="small text-muted-2">@p.Note</div></td>
+                                    <td class="text-end text-success text-nowrap">@Ui.Money(p.Amount)</td>
+                                    <td class="text-end d-print-none">
+                                        @if (p.Mode != PaymentMode.Online)
+                                        {
+                                            <form asp-action="DeletePayment" asp-route-id="@p.Id" method="post" data-confirm="Delete this payment of @Ui.Money(p.Amount)?">
+                                                <button class="btn btn-sm btn-outline-danger" title="Delete payment"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

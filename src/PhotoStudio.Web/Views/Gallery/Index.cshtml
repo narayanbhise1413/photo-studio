@@ -1,0 +1,39 @@
+@model GalleryViewModel
+@{
+    ViewData["Title"] = Model.Active?.Name ?? "Gallery";
+    ViewData["Subtitle"] = Model.Active?.Description ?? "A curated collection of our favourite stories.";
+    if (Model.Active?.CoverImageUrl is string cover) ViewData["HeaderImage"] = cover;
+}
+<section class="section">
+    <div class="container-fluid px-2 px-md-4">
+        <div class="filter-pills" data-aos="fade-up">
+            <a asp-controller="Gallery" asp-action="Index" asp-route-category="" class="@(Model.Active == null ? "active" : "")">All</a>
+            @foreach (var c in Model.Categories)
+            {
+                <a asp-controller="Gallery" asp-action="Index" asp-route-category="@c.Slug" class="@(Model.Active?.Id == c.Id ? "active" : "")">@c.Name <small class="opacity-75">(@c.PhotoCount)</small></a>
+            }
+        </div>
+
+        @if (Model.Photos.Items.Any())
+        {
+            <div class="masonry">
+                @foreach (var p in Model.Photos.Items)
+                {
+                    <partial name="_MasonryPhoto" model="p" />
+                }
+            </div>
+            <partial name="_Pager" model="new PagerModel(Model.Photos.PageNumber, Model.Photos.TotalPages)" />
+        }
+        else
+        {
+            <div class="empty-state"><i class="bi bi-images"></i>No photos in this album yet. Please check back soon!</div>
+        }
+    </div>
+</section>
+
+<section class="section-sm bg-dark-2 text-center">
+    <div class="container" data-aos="fade-up">
+        <h3 class="text-white mb-3">Loved what you saw?</h3>
+        <a class="btn btn-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create"><i class="bi bi-calendar-heart me-2"></i>Book Your Date</a>
+    </div>
+</section>

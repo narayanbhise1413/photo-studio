@@ -1,0 +1,124 @@
+@{
+    var studio = StudioOptions.Value;
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    var isAdmin = User.IsInRole(Roles.Admin);
+    string A(string name) => c == name ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] | Admin – @studio.Name</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="~/icons/icon-192.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin" data-bs-theme="dark">
+    <aside class="admin-sidebar" id="sidebar">
+        <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-camera"></i>@studio.Name</a>
+        <nav class="menu">
+            <div class="menu-label">Overview</div>
+            <a class="@A("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
+
+            <div class="menu-label">Bookings</div>
+            <a class="@A("Shoots")" asp-area="Admin" asp-controller="Shoots" asp-action="Index"><i class="bi bi-calendar3"></i>Booking Calendar</a>
+            <a class="@A("Galleries")" asp-area="Admin" asp-controller="Galleries" asp-action="Index"><i class="bi bi-person-bounding-box"></i>Client Galleries</a>
+            @if (isAdmin)
+            {
+                <a class="@A("WhatsApp")" asp-area="Admin" asp-controller="WhatsApp" asp-action="Index"><i class="bi bi-whatsapp"></i>WhatsApp Reminders</a>
+            }
+            <a class="@A("Equipment")" asp-area="Admin" asp-controller="Equipment" asp-action="Index"><i class="bi bi-camera2"></i>Equipment</a>
+
+            <div class="menu-label">Portfolio</div>
+            <a class="@A("Photos")" asp-area="Admin" asp-controller="Photos" asp-action="Index"><i class="bi bi-images"></i>Photos</a>
+            <a class="@A("Reels")" asp-area="Admin" asp-controller="Reels" asp-action="Index"><i class="bi bi-camera-reels"></i>Reels</a>
+            <a class="@A("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index"><i class="bi bi-folder2-open"></i>Categories</a>
+            <a class="@A("Services")" asp-area="Admin" asp-controller="Services" asp-action="Index"><i class="bi bi-briefcase"></i>Services</a>
+
+            <div class="menu-label">Customers</div>
+            <a class="@A("Inquiries")" asp-area="Admin" asp-controller="Inquiries" asp-action="Index"><i class="bi bi-calendar-check"></i>Inquiries</a>
+            <a class="@A("Feedbacks")" asp-area="Admin" asp-controller="Feedbacks" asp-action="Index"><i class="bi bi-star-half"></i>Feedback &amp; Ratings</a>
+            <a class="@A("Customers")" asp-area="Admin" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i>Customers</a>
+            @if (isAdmin)
+            {
+                <a class="@A("Billing")" asp-area="Admin" asp-controller="Billing" asp-action="Index"><i class="bi bi-receipt"></i>Customer Payments</a>
+            }
+            <a class="@A("Messages")" asp-area="Admin" asp-controller="Messages" asp-action="Index"><i class="bi bi-envelope"></i>Messages</a>
+
+            <div class="menu-label">Team</div>
+            @if (isAdmin)
+            {
+                <a class="@A("Employees")" asp-area="Admin" asp-controller="Employees" asp-action="Index"><i class="bi bi-person-badge"></i>Employees</a>
+            }
+            @if (isAdmin)
+            {
+                <a class="@A("Departments")" asp-area="Admin" asp-controller="Departments" asp-action="Index"><i class="bi bi-diagram-3"></i>Departments</a>
+            }
+            <a class="@A("Attendance")" asp-area="Admin" asp-controller="Attendance" asp-action="Index" asp-route-status="Pending"><i class="bi bi-fingerprint"></i>Attendance Approval</a>
+            <a class="@A("Leaves")" asp-area="Admin" asp-controller="Leaves" asp-action="Index"><i class="bi bi-calendar2-x"></i>Leave Approval</a>
+            @if (isAdmin)
+            {
+                <a class="@A("Payroll")" asp-area="Admin" asp-controller="Payroll" asp-action="Index"><i class="bi bi-wallet2"></i>Salary &amp; Payments</a>
+            }
+            <a class="@A("Reports")" asp-area="Admin" asp-controller="Reports" asp-action="Daily"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
+
+            @if (isAdmin)
+            {
+                <a class="@A("Managers")" asp-area="Admin" asp-controller="Managers" asp-action="Index"><i class="bi bi-person-gear"></i>Manager Logins</a>
+            }
+
+            <div class="menu-label">Website</div>
+            <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank"><i class="bi bi-box-arrow-up-right"></i>View Website</a>
+        </nav>
+        <div class="user-box">
+            <div class="avatar">@(isAdmin ? Ui.Initials(studio.OwnerName) : "M")</div>
+            <div class="flex-grow-1 small">
+                <div class="text-white">@(isAdmin ? studio.OwnerName : User.Identity?.Name)</div>
+                <div class="text-muted-2">@(isAdmin ? "Administrator" : "Manager")</div>
+            </div>
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                <button class="btn btn-sm btn-outline-secondary" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+            </form>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle" aria-label="Menu"><i class="bi bi-list"></i></button>
+            <h1 class="font-head">@ViewData["Title"]</h1>
+            <div class="ms-auto d-flex gap-2">
+                @await RenderSectionAsync("TopActions", required: false)
+            </div>
+        </header>
+        <div class="admin-content">
+            @RenderBody()
+        </div>
+    </div>
+
+    <partial name="_Toast" />
+    <partial name="_ConfirmModal" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const sb = document.getElementById("sidebar"), bd = document.getElementById("sidebarBackdrop");
+            const toggle = () => { sb.classList.toggle("open"); bd.classList.toggle("show"); };
+            document.getElementById("sidebarToggle")?.addEventListener("click", toggle);
+            bd.addEventListener("click", toggle);
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

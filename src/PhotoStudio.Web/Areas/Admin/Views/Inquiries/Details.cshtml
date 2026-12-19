@@ -1,0 +1,84 @@
+@model AdminInquiryDetailsViewModel
+@{
+    var i = Model.Inquiry;
+    ViewData["Title"] = $"Inquiry #{i.Id}";
+    var updateLink = TempData["WhatsAppLink"] as string;
+}
+@section TopActions {
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Back</a>
+}
+
+@if (updateLink != null)
+{
+    <div class="alert alert-success d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+        <span><i class="bi bi-check-circle me-2"></i>Status saved. Send the update to the customer on WhatsApp:</span>
+        <a class="btn btn-whatsapp btn-sm" href="@updateLink" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Send status update</a>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <h4 class="text-white mb-0">@(i.ServiceName ?? "General Inquiry")</h4>
+                    <small class="text-muted-2">Received @i.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")@(i.UpdatedAt.HasValue ? " · updated " + Ui.Ago(i.UpdatedAt.Value) : "")</small>
+                </div>
+                <span class="badge rounded-pill fs-6 @Ui.StatusClass(i.Status)">@i.Status</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6 col-md-3"><small class="text-muted-2 d-block">Event Date</small>@(i.EventDate?.ToString("dd MMM yyyy") ?? "—")</div>
+                <div class="col-sm-6 col-md-3"><small class="text-muted-2 d-block">Location</small>@(i.EventLocation ?? "—")</div>
+                <div class="col-sm-6 col-md-3"><small class="text-muted-2 d-block">Budget</small>@(i.Budget.HasValue ? "₹" + i.Budget.Value.ToString("N0") : "—")</div>
+                <div class="col-sm-6 col-md-3"><small class="text-muted-2 d-block">Auto WhatsApp</small>@(i.WhatsAppSent ? "Sent ✓" : "Not sent")</div>
+                <div class="col-12">
+                    <small class="text-muted-2 d-block mb-1">Message</small>
+                    <div class="p-3 rounded bg-dark-3" style="white-space:pre-line">@i.Message</div>
+                </div>
+            </div>
+        </div>
+
+        <form asp-action="UpdateStatus" method="post" class="panel mt-3">
+            <div class="panel-title">Update Status</div>
+            <input type="hidden" name="Id" value="@Model.Form.Id" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Status</label>
+                    <select name="Status" class="form-select" asp-items="Html.GetEnumSelectList<InquiryStatus>().Select(x => { x.Selected = x.Value == ((int)Model.Form.Status).ToString(); return x; })"></select>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Note for customer (visible in their dashboard)</label>
+                    <textarea name="AdminNote" class="form-control" rows="2" maxlength="1000">@Model.Form.AdminNote</textarea>
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="NotifyCustomer" value="true" id="notify" />
+                        <label class="form-check-label small" for="notify">Also send automatically via WhatsApp Cloud API (if configured)</label>
+                    </div>
+                    <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>Save Status</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="avatar" style="width:56px;height:56px;font-size:1.2rem">@Ui.Initials(i.CustomerName)</div>
+                <div><h5 class="text-white mb-0">@i.CustomerName</h5><small class="text-muted-2">Customer</small></div>
+            </div>
+            <p class="mb-2"><i class="bi bi-telephone text-gold me-2"></i><a href="tel:@i.MobileNumber">@i.MobileNumber</a></p>
+            <p class="mb-3"><i class="bi bi-envelope text-gold me-2"></i><a href="mailto:@i.Email">@i.Email</a></p>
+            <a class="btn btn-whatsapp w-100 mb-2" href="@Model.ReplyLink" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Reply on WhatsApp</a>
+            <a class="btn btn-outline-light w-100 mb-2" href="tel:@i.MobileNumber"><i class="bi bi-telephone me-1"></i>Call Customer</a>
+            <a class="btn btn-gold w-100 mb-2" asp-controller="Shoots" asp-action="Create" asp-route-inquiryId="@i.Id"><i class="bi bi-calendar-plus me-1"></i>Add to Booking Calendar</a>
+            @if (User.IsInRole(Roles.Admin))
+            {
+                <a class="btn btn-outline-gold w-100 mb-2" asp-controller="Billing" asp-action="Create" asp-route-inquiryId="@i.Id"><i class="bi bi-receipt me-1"></i>Bill &amp; Payments</a>
+            }
+            <form asp-action="Delete" asp-route-id="@i.Id" method="post" data-confirm="Delete this inquiry permanently?">
+                <button class="btn btn-outline-danger w-100"><i class="bi bi-trash me-1"></i>Delete Inquiry</button>
+            </form>
+        </div>
+    </div>
+</div>

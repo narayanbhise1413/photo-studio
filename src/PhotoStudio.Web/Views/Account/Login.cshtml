@@ -1,0 +1,55 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    ViewData["HideHeader"] = true;
+}
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card mx-auto" style="max-width:1000px" data-aos="zoom-in">
+            <div class="auth-img" style="background-image:url('https://picsum.photos/seed/login-side/900/1200')">
+                <div class="caption">
+                    <span class="hero-eyebrow">Welcome back</span>
+                    <h2 class="text-white mt-2">Your memories are waiting.</h2>
+                    <p class="text-light opacity-75 mb-0">Track your bookings, chat with us on WhatsApp and share your experience.</p>
+                </div>
+            </div>
+            <div class="auth-form">
+                <h2 class="text-white mb-1">Login</h2>
+                <p class="text-muted-2 mb-4">Customers and studio admins – login to your @StudioOptions.Value.Name account</p>
+
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" placeholder="Email" autocomplete="username" />
+                        <label asp-for="Email"><i class="bi bi-envelope me-1"></i>Email</label>
+                        <span asp-validation-for="Email"></span>
+                    </div>
+                    <div class="form-floating mb-3 position-relative">
+                        <input asp-for="Password" class="form-control" placeholder="Password" autocomplete="current-password" id="pwd" />
+                        <label asp-for="Password"><i class="bi bi-lock me-1"></i>Password</label>
+                        <button type="button" class="btn btn-link text-muted-2 position-absolute top-50 end-0 translate-middle-y me-2" onclick="const p=document.getElementById('pwd');p.type=p.type==='password'?'text':'password';this.firstElementChild.classList.toggle('bi-eye-slash')" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div class="form-check mb-0">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label text-muted-2"></label>
+                        </div>
+                        <a class="small" asp-action="ForgotPassword" asp-route-email="@Model.Email">Forgot password?</a>
+                    </div>
+                    <button class="btn btn-gold w-100 mb-3">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                    </button>
+                    <div class="auth-or"><span>New to @StudioOptions.Value.Name?</span></div>
+                    <a class="btn btn-outline-gold w-100" asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl"><i class="bi bi-person-plus me-2"></i>Create Account (Register)</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

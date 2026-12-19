@@ -1,0 +1,36 @@
+@model PaginatedList<PhotoStudio.Application.Features.Reels.ReelDto>
+@{
+    ViewData["Title"] = "Reels";
+    ViewData["Subtitle"] = "Short films and behind-the-scenes moments from our shoots.";
+}
+<section class="section">
+    <div class="container">
+        @if (Model.Items.Any())
+        {
+            <div class="reel-grid">
+                @foreach (var (r, i) in Model.Items.Select((r, i) => (r, i)))
+                {
+                    <div data-aos="fade-up" data-aos-delay="@(i % 4 * 80)">
+                        <partial name="_ReelCard" model="r" />
+                    </div>
+                }
+            </div>
+            <partial name="_Pager" model="new PagerModel(Model.PageNumber, Model.TotalPages)" />
+        }
+        else
+        {
+            <div class="empty-state"><i class="bi bi-camera-reels"></i>No reels yet. Please check back soon!</div>
+        }
+    </div>
+</section>
+
+<section class="section-sm bg-dark-2 text-center">
+    <div class="container" data-aos="fade-up">
+        <h3 class="text-white mb-3">Want a reel like this for your big day?</h3>
+        <a class="btn btn-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create"><i class="bi bi-calendar-heart me-2"></i>Book Your Shoot</a>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ReelPlayer" />
+}

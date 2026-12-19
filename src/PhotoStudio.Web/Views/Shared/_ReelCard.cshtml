@@ -1,0 +1,9 @@
+@model PhotoStudio.Application.Features.Reels.ReelDto
+@* "#t=0.1" makes browsers show the first frame when there is no cover image. *@
+<button type="button" class="reel-card" data-reel-src="@Model.VideoUrl" data-reel-title="@Model.Title" data-reel-desc="@Model.Description" aria-label="Play reel: @Model.Title">
+    <video src="@(Model.VideoUrl)#t=0.1" poster="@Model.ThumbnailUrl" muted loop playsinline preload="metadata" tabindex="-1"></video>
+    <span class="reel-play"><i class="bi bi-play-fill"></i></span>
+    <span class="reel-caption">
+        <i class="bi bi-camera-reels me-1"></i>@Model.Title
+    </span>
+</button>

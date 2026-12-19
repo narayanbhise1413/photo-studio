@@ -1,0 +1,12 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    string A(string name) => c == name ? "active" : "";
+}
+<nav class="dash-nav" data-aos="fade-down">
+    <a class="@A("Dashboard")" asp-area="Customer" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid me-1"></i>Dashboard</a>
+    <a class="@A("Inquiries")" asp-area="Customer" asp-controller="Inquiries" asp-action="Index"><i class="bi bi-calendar-check me-1"></i>My Inquiries</a>
+    <a class="@A("Work")" asp-area="Customer" asp-controller="Work" asp-action="Index"><i class="bi bi-camera me-1"></i>My Shoots</a>
+    <a class="@A("Payments")" asp-area="Customer" asp-controller="Payments" asp-action="Index"><i class="bi bi-receipt me-1"></i>My Payments</a>
+    <a class="@A("Feedback")" asp-area="Customer" asp-controller="Feedback" asp-action="Index"><i class="bi bi-star me-1"></i>My Reviews</a>
+    <a class="@A("Profile")" asp-area="Customer" asp-controller="Profile" asp-action="Index"><i class="bi bi-person-gear me-1"></i>Profile</a>
+</nav>

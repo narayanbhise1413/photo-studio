@@ -1,0 +1,34 @@
+@model List<GalleryDto>
+@{
+    ViewData["Title"] = "Client Galleries";
+}
+<form asp-action="Create" method="post" class="panel mb-3 d-flex gap-2 flex-wrap">
+    <input name="title" class="form-control" style="max-width:360px" maxlength="120" required placeholder="Gallery name, e.g. Priya &amp; Rohan Wedding" />
+    <button class="btn btn-gold"><i class="bi bi-plus-lg me-1"></i>New Gallery</button>
+</form>
+<div class="panel">
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><i class="bi bi-person-bounding-box"></i>No client galleries yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead><tr><th>Gallery</th><th>Photos</th><th>❤ Chosen</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var g in Model)
+                    {
+                        <tr>
+                            <td class="text-white">@g.Title @if (g.FaceSearch) { <i class="bi bi-person-bounding-box text-gold" title="Face search is on"></i> }</td>
+                            <td>@g.PhotoCount</td>
+                            <td>@g.LikedCount</td>
+                            <td><span class="badge rounded-pill @(g.IsOpen ? "bg-success" : "bg-secondary")">@(g.IsOpen ? "Open" : "Closed")</span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-gold" asp-action="Details" asp-route-id="@g.Id">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

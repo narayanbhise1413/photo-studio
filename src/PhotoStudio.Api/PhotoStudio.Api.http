@@ -1,0 +1,98 @@
+@host = http://localhost:5146
+# Paste the accessToken returned by the login request below.
+@token = PASTE_TOKEN_HERE
+
+### Login (admin) – returns { accessToken, expiresAt, roles, ... }
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "wwwomkar5253kolekar@gmail.com", "password": "Admin@123" }
+
+### Register a customer – also returns a token
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "fullName": "Test Customer", "email": "customer@example.com", "mobileNumber": "9123456780", "city": "Phaltan",
+  "password": "Test@123", "confirmPassword": "Test@123" }
+
+### Public: studio info, categories, services, gallery, reviews
+GET {{host}}/api/studio
+
+###
+GET {{host}}/api/categories
+
+###
+GET {{host}}/api/services
+
+###
+GET {{host}}/api/photos?category=wedding&page=1&pageSize=12
+
+###
+GET {{host}}/api/feedbacks?take=6
+
+###
+GET {{host}}/api/feedbacks/summary
+
+### Public contact form
+POST {{host}}/api/contact-messages
+Content-Type: application/json
+
+{ "name": "Visitor", "mobileNumber": "9123456781", "email": "visitor@example.com", "message": "Do you shoot in Mumbai?" }
+
+### Profile (any signed-in user)
+GET {{host}}/api/profile
+Authorization: Bearer {{token}}
+
+### Customer: create an inquiry (status values: New, Contacted, Confirmed, Completed, Cancelled)
+POST {{host}}/api/inquiries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "serviceId": 1, "eventDate": "2027-02-14", "eventLocation": "Phaltan", "budget": 75000,
+  "message": "Wedding photography for 2 days", "mobileNumber": "9123456780" }
+
+### Customer: my inquiries
+GET {{host}}/api/inquiries/mine
+Authorization: Bearer {{token}}
+
+### Customer: post a review
+POST {{host}}/api/feedbacks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "rating": 5, "comment": "Amazing photos and very friendly team!" }
+
+### Admin: dashboard
+GET {{host}}/api/dashboard
+Authorization: Bearer {{token}}
+
+### Admin: inquiries filtered by status
+GET {{host}}/api/inquiries?status=New&page=1
+Authorization: Bearer {{token}}
+
+### Admin: update inquiry status
+PATCH {{host}}/api/inquiries/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Confirmed", "adminNote": "Booked – advance received.", "notifyCustomer": false }
+
+### Admin: upload photos (multipart)
+POST {{host}}/api/photos
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="categoryId"
+
+1
+--boundary
+Content-Disposition: form-data; name="files"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--boundary--
+
+### Admin: customers
+GET {{host}}/api/customers
+Authorization: Bearer {{token}}

@@ -1,0 +1,48 @@
+@model InquiryDto
+@{
+    ViewData["Title"] = "Inquiry Sent";
+    var link = ViewBag.WhatsAppLink as string;
+}
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="glass-card text-center py-5">
+                    <div class="success-check"><i class="bi bi-check-lg"></i></div>
+                    <h2 class="text-white mt-4">Thank you, @Model.CustomerName!</h2>
+                    <p class="text-muted-2">Your inquiry <b class="text-gold">#@Model.Id</b> has been sent to our studio. We will contact you on <b>@Model.MobileNumber</b> soon.</p>
+                    @if (Model.WhatsAppSent)
+                    {
+                        <p class="text-success small"><i class="bi bi-whatsapp me-1"></i>A confirmation message has been sent to your WhatsApp.</p>
+                    }
+                    @if (!string.IsNullOrEmpty(link))
+                    {
+                        <div class="mt-4">
+                            <a id="waBtn" class="btn btn-whatsapp btn-lg" href="@link" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-2"></i>Send on WhatsApp</a>
+                            <p class="small text-muted-2 mt-2 mb-0" id="waHint">Opening WhatsApp in <span id="waCount">5</span>s… for an instant reply.</p>
+                        </div>
+                    }
+                    <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
+                        <a class="btn btn-outline-gold" asp-action="Details" asp-route-id="@Model.Id">View Inquiry</a>
+                        <a class="btn btn-outline-secondary" asp-controller="Dashboard" asp-action="Index">Go to Dashboard</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const btn = document.getElementById("waBtn");
+            if (!btn) return;
+            let n = 5; const el = document.getElementById("waCount");
+            const t = setInterval(() => {
+                el.textContent = --n;
+                if (n <= 0) { clearInterval(t); document.getElementById("waHint")?.remove(); window.location.href = btn.href; }
+            }, 1000);
+            btn.addEventListener("click", () => { clearInterval(t); document.getElementById("waHint")?.remove(); });
+        })();
+    </script>
+}

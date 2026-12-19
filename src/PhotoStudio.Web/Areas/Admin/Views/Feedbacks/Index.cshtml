@@ -1,0 +1,79 @@
+@model List<FeedbackDto>
+@{
+    ViewData["Title"] = "Feedback & Ratings";
+    bool? approved = ViewBag.Approved;
+    var summary = (RatingSummaryDto)ViewBag.Summary;
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="panel text-center h-100">
+            <div class="rating-big">@summary.Average.ToString("0.0")</div>
+            <div class="fs-5">@Ui.Stars(summary.Average)</div>
+            <small class="text-muted-2">@summary.Count published reviews</small>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="panel h-100">
+            @for (var star = 5; star >= 1; star--)
+            {
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <span class="small text-nowrap" style="width:48px">@star <i class="bi bi-star-fill text-warning"></i></span>
+                    <div class="rating-bar flex-grow-1"><span style="width:@summary.Percent(star)%"></span></div>
+                    <span class="small text-muted-2" style="width:36px">@summary.Distribution[5 - star]</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="status-tabs mb-3">
+    <a asp-action="Index" class="@(approved == null ? "active" : "")">All</a>
+    <a asp-action="Index" asp-route-approved="false" class="@(approved == false ? "active" : "")">Pending approval</a>
+    <a asp-action="Index" asp-route-approved="true" class="@(approved == true ? "active" : "")">Published</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="panel empty-state"><i class="bi bi-chat-square-heart"></i>No reviews here.</div>
+}
+<div class="row g-3">
+    @foreach (var f in Model)
+    {
+        <div class="col-md-6 col-xxl-4">
+            <div class="panel h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar">@Ui.Initials(f.CustomerName)</div>
+                        <div><div class="text-white">@f.CustomerName</div><small class="text-muted-2">@Ui.Ago(f.CreatedAt)</small></div>
+                    </div>
+                    <span class="badge @(f.IsApproved ? "bg-success" : "bg-warning text-dark")">@(f.IsApproved ? "Published" : "Pending")</span>
+                </div>
+                <div class="mb-2">@Ui.Stars(f.Rating)</div>
+                <p class="small flex-grow-1">“@f.Comment”</p>
+
+                <form asp-action="Reply" asp-route-id="@f.Id" method="post" class="mb-2">
+                    <div class="input-group input-group-sm">
+                        <input name="reply" class="form-control" value="@f.AdminReply" placeholder="Write a public reply..." maxlength="1000" />
+                        <button class="btn btn-outline-gold" title="Save reply"><i class="bi bi-reply"></i></button>
+                    </div>
+                </form>
+                <div class="d-flex gap-2">
+                    <form asp-action="Approve" asp-route-id="@f.Id" method="post" class="flex-fill">
+                        <input type="hidden" name="approved" value="@(f.IsApproved ? "false" : "true")" />
+                        @if (f.IsApproved)
+                        {
+                            <button class="btn btn-sm btn-outline-warning w-100"><i class="bi bi-eye-slash me-1"></i>Hide</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-success w-100"><i class="bi bi-check2 me-1"></i>Approve</button>
+                        }
+                    </form>
+                    <form asp-action="Delete" asp-route-id="@f.Id" method="post" data-confirm="Delete this review from @f.CustomerName?">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

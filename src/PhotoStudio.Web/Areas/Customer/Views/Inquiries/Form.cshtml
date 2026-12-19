@@ -1,0 +1,62 @@
+@model InquiryFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? $"Edit Inquiry #{Model.Id}" : "Book Your Shoot";
+    ViewData["Subtitle"] = "Share a few details and we will get back to you on WhatsApp.";
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="glass-card" data-aos="fade-up">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="ServiceId" class="form-label"></label>
+                            <select asp-for="ServiceId" asp-items="Model.Services" class="form-select">
+                                <option value="">— General inquiry —</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MobileNumber" class="form-label"><i class="bi bi-whatsapp text-success me-1"></i>WhatsApp Mobile Number</label>
+                            <input asp-for="MobileNumber" class="form-control" inputmode="tel" />
+                            <span asp-validation-for="MobileNumber"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EventDate" class="form-label"></label>
+                            <input asp-for="EventDate" class="form-control" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="EventDate"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EventLocation" class="form-label"></label>
+                            <input asp-for="EventLocation" class="form-control" placeholder="e.g. Phaltan" />
+                            <span asp-validation-for="EventLocation"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Budget" class="form-label"></label>
+                            <input asp-for="Budget" class="form-control" type="number" min="0" step="1000" placeholder="Optional" />
+                            <span asp-validation-for="Budget"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Message" class="form-label"></label>
+                            <textarea asp-for="Message" class="form-control" rows="5" placeholder="Number of days, functions, guests, style you love, any special requirements..."></textarea>
+                            <span asp-validation-for="Message"></span>
+                        </div>
+                        <div class="col-12 d-flex flex-column flex-sm-row gap-2 justify-content-between align-items-sm-center">
+                            <small class="text-muted-2"><i class="bi bi-info-circle me-1"></i>After submitting, WhatsApp opens with your inquiry pre-filled for a faster reply.</small>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                                <button class="btn btn-gold"><i class="bi bi-send me-1"></i>@(isEdit ? "Save Changes" : "Send Inquiry")</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,16 @@
+@model List<InquiryDto>
+@{
+    ViewData["Title"] = "My Inquiries";
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="glass-card" data-aos="fade-up">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="text-white mb-0">All Inquiries (@Model.Count)</h5>
+                <a class="btn btn-gold btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New Inquiry</a>
+            </div>
+            <partial name="_InquiryTable" model="Model" />
+        </div>
+    </div>
+</section>

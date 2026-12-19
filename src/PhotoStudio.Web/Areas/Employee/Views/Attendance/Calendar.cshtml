@@ -1,0 +1,78 @@
+@model CalendarDto
+@{
+    var first = new DateOnly(Model.Year, Model.Month, 1);
+    ViewData["Title"] = "Monthly Calendar";
+    var today = StudioClock.Today;
+    var lead = ((int)first.DayOfWeek + 6) % 7; // weeks start on Monday
+    var s = Model.Summary;
+}
+<div class="panel mb-3">
+    <form method="get" class="d-flex gap-2 flex-wrap align-items-center">
+        <a class="btn btn-sm btn-outline-secondary" asp-route-month="@first.AddMonths(-1).ToString("yyyy-MM")" title="Previous month"><i class="bi bi-chevron-left"></i></a>
+        <input type="month" name="month" value="@first.ToString("yyyy-MM")" class="form-control form-control-sm" style="max-width:180px" onchange="this.form.submit()" />
+        <a class="btn btn-sm btn-outline-secondary" asp-route-month="@first.AddMonths(1).ToString("yyyy-MM")" title="Next month"><i class="bi bi-chevron-right"></i></a>
+        <span class="text-white ms-2 font-head fs-5">@first.ToString("MMMM yyyy")</span>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-9">
+        <div class="panel">
+            <div class="att-calendar">
+                @foreach (var dow in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                {
+                    <div class="dow">@dow</div>
+                }
+                @for (var i = 0; i < lead; i++)
+                {
+                    <div class="cell empty"></div>
+                }
+                @foreach (var d in Model.Days)
+                {
+                    var (css, label) = Ui.Day(d.Kind);
+                    <div class="cell day-@css @(d.Date == today ? "today" : "")" title="@d.Date.ToString("dddd dd MMM") – @label">
+                        <span class="num">@d.Date.Day</span>
+                        @if (label.Length > 0 && d.Kind is not (DayKind.WeeklyOff or DayKind.NotJoined))
+                        {
+                            <span>@label</span>
+                        }
+                        else if (d.Kind == DayKind.WeeklyOff)
+                        {
+                            <span class="detail">Off</span>
+                        }
+                        @if (d.Attendance != null)
+                        {
+                            <span class="detail text-muted-2">@Ui.Time(d.Attendance.CheckInAt) – @(d.Attendance.CheckOutAt == null ? "…" : Ui.Time(d.Attendance.CheckOutAt))</span>
+                        }
+                        else if (d.LeaveType != null)
+                        {
+                            <span class="detail">@d.LeaveType</span>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="legend mt-3">
+                @foreach (var k in new[] { DayKind.Present, DayKind.Late, DayKind.Pending, DayKind.Leave, DayKind.Absent, DayKind.Rejected, DayKind.WeeklyOff })
+                {
+                    var (css, label) = Ui.Day(k);
+                    <span class="day-pill day-@css">@label</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3">
+        <div class="panel">
+            <div class="panel-title">Summary</div>
+            <ul class="list-unstyled mb-0 small">
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span>Working days</span><b class="text-white">@s.WorkingDays</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-success">Present</span><b>@s.Present</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-warning">Late</span><b>@s.Late</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span>Pending approval</span><b>@s.Pending</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-info">Leave</span><b>@s.Leave</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span class="text-danger">Absent</span><b>@s.Absent</b></li>
+                <li class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle"><span>Hours worked</span><b>@s.Hours.ToString("0.#")</b></li>
+                <li class="d-flex justify-content-between pt-2"><span>Attendance</span><b class="text-gold">@s.AttendancePercent%</b></li>
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,113 @@
+@model BillFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Bill" : "New Customer Bill";
+}
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="panel">
+            <input type="hidden" asp-for="InquiryId" />
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="CustomerId" class="form-label"></label>
+                    <select asp-for="CustomerId" class="form-select" id="customerSelect">
+                        <option value="">— Walk-in customer (no website login) —</option>
+                        @foreach (var c in Model.Customers)
+                        {
+                            <option value="@c.Id" data-name="@c.FullName" data-mobile="@c.MobileNumber">@c.FullName (@c.MobileNumber)</option>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.CustomerId) && Model.Customers.All(c => c.Id != Model.CustomerId))
+                        {
+                            <option value="@Model.CustomerId">@Model.CustomerName (account not found)</option>
+                        }
+                    </select>
+                    <small class="text-muted-2">Choose the customer's account so they can see this bill after login.</small>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CustomerName" class="form-label"></label>
+                    <input asp-for="CustomerName" class="form-control" />
+                    <span asp-validation-for="CustomerName"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MobileNumber" class="form-label"></label>
+                    <input asp-for="MobileNumber" class="form-control" inputmode="tel" />
+                    <span asp-validation-for="MobileNumber"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g. Wedding shoot + album" />
+                    <span asp-validation-for="Title"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EventDate" class="form-label"></label>
+                    <input asp-for="EventDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label asp-for="TotalAmount" class="form-label"></label>
+                    <input asp-for="TotalAmount" type="number" min="1" step="0.01" class="form-control" data-calc />
+                    <span asp-validation-for="TotalAmount"></span>
+                </div>
+                <div class="col-6">
+                    <label asp-for="Discount" class="form-label"></label>
+                    <input asp-for="Discount" type="number" min="0" step="0.01" class="form-control" data-calc />
+                    <span asp-validation-for="Discount"></span>
+                </div>
+                @if (!isEdit)
+                {
+                    <div class="col-6">
+                        <label asp-for="Advance" class="form-label"></label>
+                        <input asp-for="Advance" type="number" min="0" step="0.01" class="form-control" data-calc />
+                        <span asp-validation-for="Advance"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="AdvanceMode" class="form-label"></label>
+                        <select asp-for="AdvanceMode" class="form-select">
+                            @foreach (var m in Ui.PaymentModes)
+                            {
+                                <option value="@m">@Ui.Words(m)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12"><div class="p-3 rounded bg-dark-3 d-flex justify-content-between"><span>Remaining after advance</span><b class="text-gold" id="remaining"></b></div></div>
+                }
+                <div class="col-12">
+                    <label asp-for="Note" class="form-label"></label>
+                    <textarea asp-for="Note" class="form-control" rows="2" placeholder="Visible to the customer"></textarea>
+                    <span asp-validation-for="Note"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-4">
+                @if (isEdit)
+                {
+                    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+                }
+                else
+                {
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                }
+                <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>@(isEdit ? "Save Changes" : "Create Bill")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            document.getElementById("customerSelect").addEventListener("change", e => {
+                const o = e.target.selectedOptions[0].dataset;
+                if (!o.name) return;
+                document.getElementById("CustomerName").value = o.name;
+                document.getElementById("MobileNumber").value = o.mobile;
+            });
+            const out = document.getElementById("remaining");
+            if (!out) return;
+            const num = id => Number(document.getElementById(id).value) || 0;
+            const update = () => out.textContent = "₹" + (num("TotalAmount") - num("Discount") - num("Advance")).toLocaleString("en-IN");
+            document.querySelectorAll("[data-calc]").forEach(i => i.addEventListener("input", update));
+            update();
+        })();
+    </script>
+}

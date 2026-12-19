@@ -1,0 +1,124 @@
+@model EmployeeDashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+    var e = Model.Employee;
+    var t = Model.Today;
+    var now = StudioClock.Now;
+    var greeting = now.Hour < 12 ? "Good morning" : now.Hour < 17 ? "Good afternoon" : "Good evening";
+    var m = Model.Month;
+}
+
+<div class="mb-4">
+    <h4 class="text-white mb-0">@greeting, @e.FullName.Split(' ')[0] 👋</h4>
+    <small class="text-muted-2">@now.ToString("dddd, dd MMMM yyyy") · Shift @e.ShiftStart.ToString("hh:mm tt") – @e.ShiftEnd.ToString("hh:mm tt")</small>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Check in / out -->
+    <div class="col-lg-7">
+        <div class="punch-card h-100">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+                <div>
+                    <div class="text-muted-2 small text-uppercase" style="letter-spacing:2px">Current time (IST)</div>
+                    <div class="punch-clock" id="liveClock">@now.ToString("hh:mm:ss tt")</div>
+                </div>
+                @if (t != null)
+                {
+                    <span class="badge rounded-pill fs-6 @Ui.StatusClass(t.Status)">
+                        <i class="bi @(t.Status == AttendanceStatus.Approved ? "bi-patch-check" : t.Status == AttendanceStatus.Rejected ? "bi-x-octagon" : "bi-hourglass-split") me-1"></i>@(t.Status == AttendanceStatus.Pending ? "Waiting for approval" : t.Status.ToString())
+                    </span>
+                }
+            </div>
+
+            @if (Model.OnLeaveToday != null && t == null)
+            {
+                <div class="alert alert-info py-2 small mb-3"><i class="bi bi-airplane me-1"></i>You are on approved <b>@Model.OnLeaveToday</b> leave today. Enjoy your day off!</div>
+            }
+
+            @if (t == null)
+            {
+                <p class="text-muted-2 mb-3">You have not checked in today.</p>
+                <partial name="_CheckInForm" model="(CheckInRulesDto)ViewBag.Rules" />
+            }
+            else
+            {
+                <div class="punch-times mb-3">
+                    <div><small>Check in</small><b>@Ui.Time(t.CheckInAt)</b> @if (t.IsLate) { <span class="badge bg-warning text-dark">Late</span> }</div>
+                    <div><small>Check out</small><b>@Ui.Time(t.CheckOutAt)</b></div>
+                    <div><small>Worked</small><b id="worked" data-since="@(t.CheckOutAt == null ? new DateTimeOffset(DateTime.SpecifyKind(t.CheckInAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds() : "")">@Ui.Duration(t.Worked ?? DateTime.UtcNow - t.CheckInAt)</b></div>
+                </div>
+                @if (t.CheckOutAt == null)
+                {
+                    <form asp-action="CheckOut" method="post" data-confirm="Check out now? You can only check out once per day." data-confirm-ok="Yes, check out">
+                        <button class="btn btn-outline-gold punch-btn"><i class="bi bi-box-arrow-right me-2"></i>Check Out</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-success mb-0"><i class="bi bi-check-circle me-1"></i>Done for today. Thank you!</p>
+                }
+                @if (!string.IsNullOrEmpty(t.AdminRemark))
+                {
+                    <div class="small text-muted-2 mt-3"><i class="bi bi-chat-left-text me-1"></i>Admin: @t.AdminRemark</div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Leaves -->
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="panel-title">Leave <a class="btn btn-sm btn-outline-gold" asp-controller="Leaves" asp-action="Apply"><i class="bi bi-calendar-plus me-1"></i>Apply Leave</a></div>
+            <div class="d-flex gap-3 mb-3">
+                <a asp-controller="Leaves" asp-action="Index" class="kpi flex-fill p-3"><div><div class="val">@Model.PendingLeaves</div><small>Pending requests</small></div></a>
+                <div class="kpi flex-fill p-3"><div><div class="val">@m.Leave</div><small>Leave days this month</small></div></div>
+            </div>
+            @if (Model.NextLeave is { } next)
+            {
+                <div class="small"><i class="bi bi-airplane text-info me-1"></i>Next approved leave: <b class="text-white">@next.FromDate.ToString("dd MMM")@(next.ToDate != next.FromDate ? " – " + next.ToDate.ToString("dd MMM") : "")</b> (@next.Type)</div>
+            }
+            else
+            {
+                <div class="small text-muted-2">No upcoming approved leave.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<h6 class="text-muted-2 text-uppercase small mb-3" style="letter-spacing:2px">@now.ToString("MMMM yyyy")</h6>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2"><a asp-controller="Attendance" asp-action="Calendar" class="kpi"><div class="icon ic-green"><i class="bi bi-person-check"></i></div><div><div class="val">@m.Present</div><small>Present</small></div></a></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="icon ic-orange"><i class="bi bi-alarm"></i></div><div><div class="val">@m.Late</div><small>Late</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="icon ic-gold"><i class="bi bi-hourglass-split"></i></div><div><div class="val">@m.Pending</div><small>Pending</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="icon ic-pink"><i class="bi bi-person-x"></i></div><div><div class="val">@m.Absent</div><small>Absent</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="icon ic-blue"><i class="bi bi-clock"></i></div><div><div class="val">@m.Hours.ToString("0.#")</div><small>Hours worked</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="icon ic-purple"><i class="bi bi-graph-up"></i></div><div><div class="val">@m.AttendancePercent%</div><small>Attendance</small></div></div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">Recent Attendance <a class="btn btn-sm btn-outline-gold" asp-controller="Attendance" asp-action="Index">View all</a></div>
+    @if (!Model.Recent.Any())
+    {
+        <div class="empty-state"><i class="bi bi-fingerprint"></i>No attendance yet. Check in to get started!</div>
+    }
+    else
+    {
+        <partial name="_AttendanceTable" model="Model.Recent" />
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const clock = document.getElementById("liveClock"), worked = document.getElementById("worked");
+            const fmt = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+            setInterval(() => {
+                clock.textContent = fmt.format(new Date()).toUpperCase();
+                if (worked?.dataset.since) {
+                    const mins = Math.floor((Date.now() - Number(worked.dataset.since)) / 60000);
+                    worked.textContent = `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
+                }
+            }, 1000);
+        })();
+    </script>
+}

@@ -1,0 +1,38 @@
+@model ContactFormViewModel
+@{
+    var studio = StudioOptions.Value;
+    ViewData["Title"] = "Contact Us";
+    ViewData["Subtitle"] = "We would love to hear about your special day.";
+    var waLink = TempData["WhatsAppLink"] as string;
+}
+<section class="section">
+    <div class="container">
+        @if (waLink != null)
+        {
+            <div class="alert alert-success d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 mb-5" data-aos="fade-down">
+                <span><i class="bi bi-check-circle-fill me-2"></i>Message received! Want a faster reply? Send it on WhatsApp too.</span>
+                <a class="btn btn-whatsapp btn-sm" href="@waLink" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Send on WhatsApp</a>
+            </div>
+        }
+        <div class="row g-5">
+            <div class="col-lg-5" data-aos="fade-right">
+                <h3 class="text-white mb-4">Let’s talk</h3>
+                <div class="feature-item"><div class="icon"><i class="bi bi-person-badge"></i></div><div><h5>@studio.OwnerName</h5><p>Lead Photographer &amp; Founder</p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-telephone"></i></div><div><h5>Phone</h5><p><a href="tel:@studio.Phone.Replace(" ", "")">@studio.Phone</a></p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-whatsapp"></i></div><div><h5>WhatsApp</h5><p><a href="https://wa.me/@studio.WhatsAppNumber" target="_blank" rel="noopener">Chat instantly</a></p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-envelope"></i></div><div><h5>Email</h5><p><a href="mailto:@studio.Email">@studio.Email</a></p></div></div>
+                <div class="feature-item"><div class="icon"><i class="bi bi-clock"></i></div><div><h5>Studio Hours</h5><p>Mon – Sat: 10:00 AM – 8:00 PM</p></div></div>
+            </div>
+            <div class="col-lg-7" data-aos="fade-left">
+                <partial name="_ContactForm" model="Model" />
+            </div>
+        </div>
+        <div class="mt-5" data-aos="fade-up">
+            <iframe class="map-frame" loading="lazy" title="Studio location" src="https://maps.google.com/maps?q=@Uri.EscapeDataString(studio.Address)&output=embed"></iframe>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

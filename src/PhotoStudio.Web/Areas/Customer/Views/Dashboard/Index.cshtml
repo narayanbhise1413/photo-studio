@@ -1,0 +1,51 @@
+@model CustomerDashboardViewModel
+@{
+    ViewData["Title"] = "My Dashboard";
+    ViewData["Subtitle"] = $"Welcome, {Model.Profile.FullName}!";
+    var active = Model.Inquiries.Count(i => i.Status is InquiryStatus.New or InquiryStatus.Contacted or InquiryStatus.Confirmed);
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3" data-aos="fade-up"><div class="mini-stat"><div class="icon"><i class="bi bi-send"></i></div><div><div class="val">@Model.Inquiries.Count</div><small>Total Inquiries</small></div></div></div>
+            <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="100"><div class="mini-stat"><div class="icon"><i class="bi bi-hourglass-split"></i></div><div><div class="val">@active</div><small>In Progress</small></div></div></div>
+            <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="200"><div class="mini-stat"><div class="icon"><i class="bi bi-check2-all"></i></div><div><div class="val">@Model.Inquiries.Count(i => i.Status == InquiryStatus.Completed)</div><small>Completed</small></div></div></div>
+            <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="300"><div class="mini-stat"><div class="icon"><i class="bi bi-star"></i></div><div><div class="val">@Model.Feedbacks.Count</div><small>My Reviews</small></div></div></div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8" data-aos="fade-up">
+                <div class="glass-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="text-white mb-0">Recent Inquiries</h5>
+                        <a class="btn btn-gold btn-sm" asp-controller="Inquiries" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New Inquiry</a>
+                    </div>
+                    <partial name="_InquiryTable" model="Model.Inquiries.Take(5).ToList()" />
+                </div>
+            </div>
+            <div class="col-lg-4" data-aos="fade-up" data-aos-delay="150">
+                <div class="glass-card mb-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="avatar" style="width:60px;height:60px;font-size:1.3rem">@Ui.Initials(Model.Profile.FullName)</div>
+                        <div>
+                            <h5 class="text-white mb-0">@Model.Profile.FullName</h5>
+                            <small class="text-muted-2">Member since @Model.Profile.RegisteredAt.ToLocalTime().ToString("MMM yyyy")</small>
+                        </div>
+                    </div>
+                    <p class="mb-1 small"><i class="bi bi-envelope text-gold me-2"></i>@Model.Profile.Email</p>
+                    <p class="mb-1 small"><i class="bi bi-whatsapp text-gold me-2"></i>@Model.Profile.MobileNumber</p>
+                    @if (!string.IsNullOrEmpty(Model.Profile.City)) { <p class="mb-3 small"><i class="bi bi-geo-alt text-gold me-2"></i>@Model.Profile.City</p> }
+                    <a class="btn btn-outline-gold btn-sm w-100" asp-controller="Profile" asp-action="Index"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+                </div>
+                <div class="glass-card text-center">
+                    <i class="bi bi-chat-heart text-gold" style="font-size:2.5rem"></i>
+                    <h5 class="text-white mt-2">Loved our work?</h5>
+                    <p class="text-muted-2 small">Your rating helps other families find us.</p>
+                    <a class="btn btn-gold btn-sm" asp-controller="Feedback" asp-action="Create"><i class="bi bi-star me-1"></i>Rate &amp; Review</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

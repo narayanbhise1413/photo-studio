@@ -1,0 +1,59 @@
+@using PhotoStudio.Application.Features.Customers
+@using PhotoStudio.Application.Common.Interfaces
+@model List<CustomerDto>
+@{
+    ViewData["Title"] = "Customers";
+    var wa = (IWhatsAppService)ViewBag.WhatsApp;
+}
+<div class="panel mb-3">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+        <input name="search" value="@ViewBag.Search" class="form-control" style="max-width:340px" placeholder="Search name, email, mobile or city" />
+        <button class="btn btn-outline-gold"><i class="bi bi-search"></i> Search</button>
+        <span class="ms-auto align-self-center text-muted-2 small">@Model.Count customer(s)</span>
+    </form>
+</div>
+<div class="panel">
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><i class="bi bi-people"></i>No customers found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead><tr><th>Customer</th><th class="d-none d-md-table-cell">Contact</th><th class="d-none d-lg-table-cell">City</th><th>Inquiries</th><th class="d-none d-sm-table-cell">Reviews</th><th class="d-none d-lg-table-cell">Joined</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar">@Ui.Initials(c.FullName)</div>
+                                    <div><div class="text-white">@c.FullName</div><small class="text-muted-2 d-md-none">@c.MobileNumber</small></div>
+                                </div>
+                            </td>
+                            <td class="d-none d-md-table-cell small">@c.MobileNumber<br /><span class="text-muted-2">@c.Email</span></td>
+                            <td class="d-none d-lg-table-cell">@(c.City ?? "—")</td>
+                            <td><a asp-controller="Inquiries" asp-action="Index" asp-route-search="@c.MobileNumber" class="badge bg-primary text-decoration-none">@c.InquiryCount</a></td>
+                            <td class="d-none d-sm-table-cell">@c.FeedbackCount</td>
+                            <td class="d-none d-lg-table-cell small text-muted-2">@c.RegisteredAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td class="text-end text-nowrap">
+                                @if (User.IsInRole(Roles.Admin))
+                                {
+                                <a class="btn btn-sm btn-outline-gold" asp-controller="Billing" asp-action="Index" asp-route-search="@c.MobileNumber" title="Payments"><i class="bi bi-receipt"></i></a>
+                                }
+                                <a class="btn btn-sm btn-whatsapp px-2 py-1" href="@wa.BuildChatLink(c.MobileNumber, $"Hi {c.FullName}, ")" target="_blank" rel="noopener" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                                @if (User.IsInRole(Roles.Admin))
+                                {
+                                <form class="d-inline" asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="Delete @c.FullName and all their inquiries & reviews?">
+                                    <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,15 @@
+@model ServiceDto
+<div class="service-card">
+    <div class="thumb">
+        <img src="@(Model.ImageUrl ?? "https://picsum.photos/seed/service" + Model.Id + "/800/600")" alt="@Model.Name" loading="lazy" />
+        <span class="icon-badge"><i class="bi @(Model.Icon ?? "bi-camera")"></i></span>
+    </div>
+    <div class="body">
+        <h5>@Model.Name</h5>
+        <p>@Model.ShortDescription</p>
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="price"><small>from</small> ₹@Model.StartingPrice.ToString("N0")</span>
+            <a class="btn btn-sm btn-outline-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create" asp-route-serviceId="@Model.Id">Book <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</div>

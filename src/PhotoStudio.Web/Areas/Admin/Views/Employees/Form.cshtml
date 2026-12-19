@@ -1,0 +1,136 @@
+@model EmployeeFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? $"Edit Employee {Model.EmployeeCode}" : "Create Employee";
+}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="panel">
+            <input type="hidden" asp-for="EmployeeCode" />
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+
+            <div class="panel-title"><span><i class="bi bi-person-lock text-gold me-2"></i>Login Details</span></div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" placeholder="e.g. Rahul Jadhav" />
+                    <span asp-validation-for="FullName"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MobileNumber" class="form-label"></label>
+                    <input asp-for="MobileNumber" class="form-control" inputmode="tel" placeholder="10 digit mobile" />
+                    <span asp-validation-for="MobileNumber"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" placeholder="employee@example.com" autocomplete="off" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+                @if (!isEdit)
+                {
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" id="empPwd" placeholder="Min 6 chars, 1 digit" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="const p=document.getElementById('empPwd');p.type=p.type==='password'?'text':'password'" title="Show"><i class="bi bi-eye"></i></button>
+                            <button type="button" class="btn btn-outline-gold" id="genPwd" title="Generate password"><i class="bi bi-magic"></i></button>
+                        </div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                }
+            </div>
+
+            <div class="panel-title"><span><i class="bi bi-briefcase text-gold me-2"></i>Job Details</span></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="DepartmentId" class="form-label"></label>
+                    <select asp-for="DepartmentId" asp-items="Model.Departments" class="form-select">
+                        <option value="">— No department —</option>
+                    </select>
+                    @if (!Model.Departments.Any())
+                    {
+                        <small class="text-muted-2">No departments yet – <a asp-controller="Departments" asp-action="Create">create one</a>.</small>
+                    }
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Designation" class="form-label"></label>
+                    <input asp-for="Designation" class="form-control" placeholder="e.g. Photographer, Editor" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MonthlySalary" class="form-label"></label>
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        <input asp-for="MonthlySalary" type="number" min="0" step="100" class="form-control" />
+                    </div>
+                    <small class="text-muted-2">Leave 0 for staff paid only per shoot.</small>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="JoiningDate" class="form-label"></label>
+                    <input asp-for="JoiningDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label asp-for="ShiftStart" class="form-label"></label>
+                    <input asp-for="ShiftStart" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label asp-for="ShiftEnd" class="form-label"></label>
+                    <input asp-for="ShiftEnd" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                    <span asp-validation-for="ShiftEnd"></span>
+                </div>
+                @if (isEdit)
+                {
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        </div>
+                    </div>
+                }
+                <div class="col-12"><small class="text-muted-2"><i class="bi bi-info-circle me-1"></i>Check-ins more than 15 minutes after shift start are marked <b>Late</b>.</small></div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end mt-4">
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>@(isEdit ? "Save Changes" : "Create Employee")</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        @if (isEdit)
+        {
+            <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post" class="panel mb-3">
+                <div class="panel-title"><span><i class="bi bi-key text-gold me-2"></i>Reset Password</span></div>
+                <p class="small text-muted-2">Set a new login password for this employee.</p>
+                <input name="newPassword" type="text" class="form-control mb-2" minlength="6" required placeholder="New password" autocomplete="off" />
+                <button class="btn btn-outline-gold w-100">Change Password</button>
+            </form>
+        }
+        else
+        {
+            <div class="panel">
+                <div class="panel-title"><span><i class="bi bi-lightbulb text-gold me-2"></i>How it works</span></div>
+                <ol class="small text-muted-2 ps-3 mb-0">
+                    <li class="mb-2">Create the employee with email, mobile and a password.</li>
+                    <li class="mb-2">Share the email + password with them.</li>
+                    <li class="mb-2">They login on the normal <b>Login</b> page and land on their Employee Panel.</li>
+                    <li>They check in / check out daily – you approve it under <b>Attendance Approval</b>.</li>
+                </ol>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById("genPwd")?.addEventListener("click", () => {
+            const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+            let p = "";
+            for (let i = 0; i < 6; i++) p += chars[Math.floor(Math.random() * chars.length)];
+            p += Math.floor(100 + Math.random() * 900);
+            const input = document.getElementById("empPwd");
+            input.value = p; input.type = "text";
+        });
+    </script>
+}

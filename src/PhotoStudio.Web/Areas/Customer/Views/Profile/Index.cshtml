@@ -1,0 +1,45 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <form asp-action="Index" method="post" class="glass-card" data-aos="fade-up">
+                    <h5 class="text-white mb-4"><i class="bi bi-person-gear text-gold me-2"></i>Profile Details</h5>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" readonly disabled />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MobileNumber" class="form-label"></label>
+                            <input asp-for="MobileNumber" class="form-control" inputmode="tel" />
+                            <span asp-validation-for="MobileNumber"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="City" class="form-label"></label>
+                            <input asp-for="City" class="form-control" />
+                        </div>
+                        <div class="col-12 d-flex justify-content-between flex-wrap gap-2 mt-4">
+                            <a class="btn btn-outline-gold" asp-action="ChangePassword"><i class="bi bi-key me-1"></i>Change Password</a>
+                            <button class="btn btn-gold"><i class="bi bi-check2 me-1"></i>Save Changes</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

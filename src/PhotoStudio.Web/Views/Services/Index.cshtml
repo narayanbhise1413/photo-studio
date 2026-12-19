@@ -1,0 +1,25 @@
+@model List<ServiceDto>
+@{
+    ViewData["Title"] = "Our Services";
+    ViewData["Subtitle"] = "Packages crafted for every story – choose one and send us an inquiry.";
+}
+<section class="section">
+    <div class="container">
+        @if (Model.Any())
+        {
+            <div class="row g-4">
+                @foreach (var (s, i) in Model.Select((s, i) => (s, i)))
+                {
+                    <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="fade-up" data-aos-delay="@(i % 4 * 100)">
+                        <partial name="_ServiceCard" model="s" />
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state"><i class="bi bi-camera"></i>Services will be listed soon.</div>
+        }
+        <p class="text-center text-muted-2 mt-5 small">* Prices are starting prices. Final quotation depends on hours, locations and deliverables.</p>
+    </div>
+</section>

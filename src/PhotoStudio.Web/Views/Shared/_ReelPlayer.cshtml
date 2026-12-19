@@ -1,0 +1,57 @@
+@* Full-screen reel player for every .reel-card on the page. ← / → keys or swipe up / down move between reels. *@
+<div class="reel-player" id="reelPlayer" hidden role="dialog" aria-modal="true" aria-label="Reel player">
+    <button type="button" class="reel-close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <button type="button" class="reel-nav reel-prev" aria-label="Previous reel"><i class="bi bi-chevron-up"></i></button>
+    <div class="reel-stage">
+        <video playsinline loop controls></video>
+        <div class="reel-meta">
+            <h5></h5>
+            <p></p>
+        </div>
+    </div>
+    <button type="button" class="reel-nav reel-next" aria-label="Next reel"><i class="bi bi-chevron-down"></i></button>
+</div>
+<script>
+    (function () {
+        const player = document.getElementById("reelPlayer");
+        const video = player.querySelector("video"), title = player.querySelector("h5"), desc = player.querySelector("p");
+        const cards = [...document.querySelectorAll(".reel-card")];
+        let index = 0;
+
+        const show = i => {
+            index = (i + cards.length) % cards.length;
+            const c = cards[index].dataset;
+            video.src = c.reelSrc;
+            title.textContent = c.reelTitle;
+            desc.textContent = c.reelDesc || "";
+            video.play().catch(() => { });
+        };
+        const open = i => { player.hidden = false; document.body.style.overflow = "hidden"; show(i); };
+        const close = () => { video.pause(); video.removeAttribute("src"); video.load(); player.hidden = true; document.body.style.overflow = ""; };
+
+        cards.forEach((card, i) => {
+            card.addEventListener("click", () => open(i));
+            const preview = card.querySelector("video");
+            card.addEventListener("mouseenter", () => preview.play().catch(() => { }));
+            card.addEventListener("mouseleave", () => preview.pause());
+        });
+        player.querySelector(".reel-close").addEventListener("click", close);
+        player.querySelector(".reel-prev").addEventListener("click", () => show(index - 1));
+        player.querySelector(".reel-next").addEventListener("click", () => show(index + 1));
+        player.addEventListener("click", e => { if (e.target === player) close(); });
+        document.addEventListener("keydown", e => {
+            if (player.hidden) return;
+            if (e.key === "Escape") close();
+            if (e.key === "ArrowRight" || e.key === "ArrowDown") show(index + 1);
+            if (e.key === "ArrowLeft" || e.key === "ArrowUp") show(index - 1);
+        });
+        let startY = null;
+        player.addEventListener("touchstart", e => startY = e.touches[0].clientY, { passive: true });
+        player.addEventListener("touchend", e => {
+            if (startY === null) return;
+            const dy = e.changedTouches[0].clientY - startY;
+            if (Math.abs(dy) > 60) show(index + (dy < 0 ? 1 : -1));
+            startY = null;
+        });
+    })();
+</script>

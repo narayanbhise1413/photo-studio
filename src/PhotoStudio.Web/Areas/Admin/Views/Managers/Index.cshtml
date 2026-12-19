@@ -1,0 +1,43 @@
+@model List<StaffUserDto>
+@{
+    ViewData["Title"] = "Manager Logins";
+}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <form asp-action="Create" method="post" class="panel">
+            <div class="panel-title">New manager</div>
+            <input name="fullName" class="form-control mb-2" maxlength="100" required placeholder="Full name" aria-label="Full name" />
+            <input name="email" type="email" class="form-control mb-2" required placeholder="Email (login ID)" aria-label="Email" autocomplete="off" />
+            <input name="mobileNumber" class="form-control mb-2" inputmode="tel" required placeholder="Mobile number" aria-label="Mobile number" />
+            <input name="password" type="password" class="form-control mb-3" minlength="6" required placeholder="Password (min 6, with a digit)" aria-label="Password" autocomplete="new-password" />
+            <button class="btn btn-gold w-100">Create manager</button>
+        </form>
+        <div class="panel mt-3 small">
+            <p class="mb-2"><i class="bi bi-check-circle text-success me-1"></i><b>Can use:</b> bookings, galleries, equipment, inquiries, photos, reels, reviews, messages, attendance, leaves and reports.</p>
+            <p class="mb-0"><i class="bi bi-x-circle text-danger me-1"></i><b>Cannot see:</b> salaries, shoot fees, customer payments, employee accounts or managers.</p>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            @if (!Model.Any())
+            {
+                <div class="empty-state"><i class="bi bi-person-gear"></i>No managers yet.</div>
+            }
+            @foreach (var m in Model)
+            {
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+                    <div><span class="text-white">@m.FullName</span> @if (!m.Enabled) { <span class="badge bg-secondary">Blocked</span> }<div class="small text-muted-2">@m.Email · @m.MobileNumber</div></div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form asp-action="Manage" asp-route-id="@m.Id" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="what" value="@ManagerAction.ResetPassword" />
+                            <input name="password" type="password" minlength="6" required class="form-control form-control-sm" style="width:130px" placeholder="New password" aria-label="New password" autocomplete="new-password" />
+                            <button class="btn btn-sm btn-outline-gold">Change</button>
+                        </form>
+                        <form asp-action="Manage" asp-route-id="@m.Id" method="post"><button name="what" value="@(m.Enabled ? ManagerAction.Disable : ManagerAction.Enable)" class="btn btn-sm btn-outline-warning">@(m.Enabled ? "Block" : "Unblock")</button></form>
+                        <form asp-action="Manage" asp-route-id="@m.Id" method="post" data-confirm="Delete the login of @m.FullName?"><input type="hidden" name="what" value="@ManagerAction.Delete" /><button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

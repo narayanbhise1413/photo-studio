@@ -1,0 +1,154 @@
+@model ShootDetailsDto
+@{
+    var s = Model.Shoot;
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var gallery = ViewBag.Gallery as GalleryDto;
+    ViewData["Title"] = s.Title;
+}
+@section TopActions {
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-month="@s.Date.ToString("yyyy-MM")" title="Back"><i class="bi bi-arrow-left"></i></a>
+    <a class="btn btn-outline-gold btn-sm" asp-action="Edit" asp-route-id="@s.Id"><i class="bi bi-pencil me-1"></i><span class="d-none d-sm-inline">Edit</span></a>
+}
+@if (s.IsCancelled)
+{
+    <div class="alert alert-danger py-2">This booking is cancelled.</div>
+}
+@if (Model.Clashes.Any())
+{
+    <div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>Also booked on this date:
+        @foreach (var c in Model.Clashes) { <a class="alert-link me-2" asp-action="Details" asp-route-id="@c.Id">@c.Title (@c.CustomerName)</a> }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="panel mb-3">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-md-4"><small class="text-muted-2 d-block">Customer</small><span class="text-white">@s.CustomerName</span><br /><a href="tel:@s.MobileNumber">@s.MobileNumber</a></div>
+                <div class="col-sm-6 col-md-4"><small class="text-muted-2 d-block">Date</small>@s.Date.ToString("ddd, dd MMM yyyy")@(s.EndDate != s.Date ? " – " + s.EndDate.ToString("dd MMM") : "") @s.StartTime?.ToString("hh:mm tt")</div>
+                <div class="col-sm-6 col-md-4"><small class="text-muted-2 d-block">Location</small>@(s.Location ?? "—")</div>
+                @if (s.Note != null) { <div class="col-12"><small class="text-muted-2 d-block">Note</small>@s.Note</div> }
+            </div>
+            <partial name="_WorkSteps" model="s.Stage" />
+            @if (!s.IsCancelled)
+            {
+                <form asp-action="Stage" asp-route-id="@s.Id" method="post" class="d-flex gap-2 flex-wrap mt-3">
+                    @foreach (var st in Enum.GetValues<WorkStage>().Where(x => x != s.Stage))
+                    {
+                        <button name="stage" value="@st" class="btn btn-sm @((int)st == (int)s.Stage + 1 ? "btn-gold" : "btn-outline-secondary")">Set: @st</button>
+                    }
+                </form>
+                <p class="small text-muted-2 mt-2 mb-0">The customer sees this progress. From <b>Editing</b> on, the team's fees are added to their salary accounts.</p>
+            }
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Team</div>
+            @if (s.Team.Any())
+            {
+                <div class="table-responsive mb-3">
+                    <table class="table table-dark-custom align-middle mb-0">
+                        <thead><tr><th>Employee</th><th>Work</th>@if (isAdmin) { <th>Shoot fee</th> }<th></th></tr></thead>
+                        <tbody>
+                            @foreach (var t in s.Team)
+                            {
+                                <tr>
+                                    <td class="text-white">@t.Name</td>
+                                    <td>@t.Job</td>
+                                    @if (isAdmin)
+                                    {
+                                        <td>
+                                            @if (t.FeeAdded)
+                                            {
+                                                <span>@Ui.Money(t.Fee) <span class="badge bg-success">in salary</span></span>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="Fee" asp-route-id="@t.Id" method="post" class="d-flex gap-1" style="max-width:190px">
+                                                    <input name="fee" type="number" min="0" step="0.01" class="form-control form-control-sm" value="@t.Fee.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Fee" />
+                                                    <button class="btn btn-sm btn-outline-gold" title="Save fee"><i class="bi bi-check2"></i></button>
+                                                </form>
+                                            }
+                                        </td>
+                                    }
+                                    <td class="text-end">
+                                        @if (!t.FeeAdded)
+                                        {
+                                            <form asp-action="Unassign" asp-route-id="@t.Id" method="post" data-confirm="Remove @t.Name from this shoot?" data-confirm-ok="Yes, remove">
+                                                <button class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (!Model.Employees.Any())
+            {
+                <p class="small text-muted-2 mb-0">No more active employees to add.</p>
+            }
+            else
+            {
+                <form asp-action="Assign" asp-route-id="@s.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col-sm-5">
+                        <label class="form-label small" for="employeeId">Employee</label>
+                        <select id="employeeId" name="employeeId" class="form-select">
+                            @foreach (var e in Model.Employees)
+                            {
+                                <option value="@e.Id">@e.Name @(e.Busy != null ? $"– busy: {e.Busy}" : "")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label small" for="job">Work</label>
+                        <input id="job" name="job" class="form-control" list="jobs" required maxlength="60" placeholder="Photographer" />
+                        <datalist id="jobs"><option>Photographer</option><option>Videographer</option><option>Drone</option><option>Editor</option><option>Assistant</option></datalist>
+                    </div>
+                    @if (isAdmin)
+                    {
+                        <div class="col-sm-3"><label class="form-label small" for="fee">Shoot fee (₹)</label><input id="fee" name="fee" type="number" min="0" step="0.01" value="0" class="form-control" /></div>
+                    }
+                    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="form-check"><input class="form-check-input" type="checkbox" name="allowBusy" value="true" id="allowBusy" /><label class="form-check-label small" for="allowBusy">Assign even if busy</label></div>
+                        <button class="btn btn-gold btn-sm"><i class="bi bi-person-plus me-1"></i>Add to team</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel mb-3">
+            <div class="panel-title">Photo Gallery</div>
+            @if (gallery != null)
+            {
+                <p class="small">@gallery.PhotoCount photos · ❤ @gallery.LikedCount chosen</p>
+                <a class="btn btn-gold w-100" asp-controller="Galleries" asp-action="Details" asp-route-id="@gallery.Id"><i class="bi bi-images me-1"></i>Open gallery</a>
+            }
+            else
+            {
+                <form asp-controller="Galleries" asp-action="Create" method="post">
+                    <input type="hidden" name="shootId" value="@s.Id" />
+                    <input type="hidden" name="title" value="@s.Title – @s.CustomerName" />
+                    <button class="btn btn-outline-gold w-100"><i class="bi bi-plus-lg me-1"></i>Create client gallery</button>
+                </form>
+            }
+        </div>
+        <div class="panel">
+            @if (s.InquiryId is { } inquiry)
+            {
+                <a class="btn btn-outline-light w-100 mb-2" asp-controller="Inquiries" asp-action="Details" asp-route-id="@inquiry">Inquiry #@inquiry</a>
+                @if (isAdmin)
+                {
+                    <a class="btn btn-outline-light w-100 mb-2" asp-controller="Billing" asp-action="Create" asp-route-inquiryId="@inquiry"><i class="bi bi-receipt me-1"></i>Bill &amp; Payments</a>
+                }
+            }
+            <form asp-action="Cancel" asp-route-id="@s.Id" method="post" data-confirm="@(s.IsCancelled ? "Make this booking active again?" : "Cancel this booking? Its reminders are stopped too.")" data-confirm-ok="@(s.IsCancelled ? "Yes, activate" : "Yes, cancel booking")">
+                <input type="hidden" name="cancel" value="@(s.IsCancelled ? "false" : "true")" />
+                <button class="btn w-100 @(s.IsCancelled ? "btn-outline-success" : "btn-outline-danger")">@(s.IsCancelled ? "Activate again" : "Cancel booking")</button>
+            </form>
+        </div>
+    </div>
+</div>

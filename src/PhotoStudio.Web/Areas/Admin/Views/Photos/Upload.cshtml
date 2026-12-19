@@ -1,0 +1,103 @@
+@model PhotoUploadViewModel
+@{
+    ViewData["Title"] = "Upload Photos";
+}
+<form asp-action="Upload" method="post" enctype="multipart/form-data" id="uploadForm">
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="panel">
+                <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+                <label for="fileInput" class="dropzone d-block" id="dropzone">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <h5 class="text-white mt-2">Drag &amp; drop images here</h5>
+                    <p class="mb-0 small">or click to browse – JPG, PNG, WEBP, GIF · max 10 MB each · up to 30 at once</p>
+                </label>
+                <input type="file" id="fileInput" name="Files" accept=".jpg,.jpeg,.png,.webp,.gif" multiple class="d-none" />
+                <div class="preview-grid" id="previews"></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="panel">
+                <div class="mb-3">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                        <option value="">— Select category —</option>
+                    </select>
+                    <span asp-validation-for="CategoryId"></span>
+                    <div class="small mt-1"><a asp-controller="Categories" asp-action="Create"><i class="bi bi-plus"></i> New category</a></div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="Defaults to file name" />
+                    <small class="text-muted-2">For multiple files a number is added: “Title 1”, “Title 2”…</small>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsFeatured" class="form-check-input" />
+                    <label asp-for="IsFeatured" class="form-check-label"></label>
+                </div>
+                <button class="btn btn-gold w-100" id="uploadBtn"><i class="bi bi-cloud-upload me-1"></i>Upload <span id="fileCount"></span></button>
+                <div class="progress mt-3 d-none" id="progressWrap" style="height:8px"><div class="progress-bar bg-warning" id="progressBar" style="width:0%"></div></div>
+                <a class="btn btn-outline-secondary w-100 mt-2" asp-action="Index">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const input = document.getElementById("fileInput"), zone = document.getElementById("dropzone");
+            const previews = document.getElementById("previews"), countEl = document.getElementById("fileCount");
+            let files = [];
+
+            const sync = () => {
+                const dt = new DataTransfer();
+                files.forEach(f => dt.items.add(f));
+                input.files = dt.files;
+                countEl.textContent = files.length ? `(${files.length})` : "";
+                previews.innerHTML = "";
+                files.forEach((f, idx) => {
+                    const div = document.createElement("div");
+                    div.className = "pv";
+                    div.innerHTML = `<img src="${URL.createObjectURL(f)}"><span>${f.name}</span><button type="button" aria-label="Remove">&times;</button>`;
+                    div.querySelector("button").onclick = () => { files.splice(idx, 1); sync(); };
+                    previews.appendChild(div);
+                });
+            };
+            const add = list => {
+                [...list].filter(f => f.type.startsWith("image/")).forEach(f => {
+                    if (f.size > 10 * 1024 * 1024) { alert(`${f.name} is larger than 10 MB`); return; }
+                    if (files.length < 30) files.push(f);
+                });
+                sync();
+            };
+
+            input.addEventListener("change", () => add(input.files));
+            ["dragenter", "dragover"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add("drag"); }));
+            ["dragleave", "drop"].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove("drag"); }));
+            zone.addEventListener("drop", e => add(e.dataTransfer.files));
+
+            // Upload with a progress bar
+            const form = document.getElementById("uploadForm");
+            form.addEventListener("submit", e => {
+                if (!files.length) { e.preventDefault(); alert("Please choose at least one image."); return; }
+                if (window.jQuery && !$(form).valid()) return;
+                e.preventDefault();
+                const xhr = new XMLHttpRequest();
+                const bar = document.getElementById("progressBar");
+                document.getElementById("progressWrap").classList.remove("d-none");
+                document.getElementById("uploadBtn").disabled = true;
+                xhr.upload.onprogress = ev => { if (ev.lengthComputable) bar.style.width = (ev.loaded / ev.total * 100) + "%"; };
+                xhr.onload = () => { document.open(); document.write(xhr.responseText); document.close(); history.replaceState(null, "", xhr.responseURL); };
+                xhr.onerror = () => { alert("Upload failed. Please try again."); document.getElementById("uploadBtn").disabled = false; };
+                xhr.open("POST", form.action);
+                xhr.send(new FormData(form));
+            });
+        })();
+    </script>
+}

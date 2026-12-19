@@ -1,0 +1,60 @@
+@{
+    var studio = StudioOptions.Value;
+    ViewData["Title"] = "About Us";
+    ViewData["Subtitle"] = "The eyes and heart behind the lens.";
+}
+<section class="section">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-5" data-aos="fade-right">
+                <div class="why-collage">
+                    <img class="img-main" src="https://picsum.photos/seed/about-owner/900/1100" alt="@studio.OwnerName" />
+                    <div class="exp-badge"><b>@studio.YearsOfExperience+</b><small>Years</small></div>
+                </div>
+            </div>
+            <div class="col-lg-7" data-aos="fade-left">
+                <span class="hero-eyebrow">Meet the Artist</span>
+                <h2 class="text-white mt-2 mb-3">Hi, I am <span class="text-gold">@studio.OwnerName</span></h2>
+                <p class="text-muted-2">@studio.Name was born out of a simple belief – that every person, every family and every celebration has a story worth telling beautifully. For over @studio.YearsOfExperience years we have travelled across India capturing culture, architecture, and the purest human emotions.</p>
+                <p class="text-muted-2">Our style is a blend of candid storytelling and fine-art portraiture. We stay invisible when moments unfold naturally and guide you gently when it is time to pose – so your photos feel real, relaxed and timeless.</p>
+                <div class="row g-3 mt-3">
+                    <div class="col-sm-6"><div class="mini-stat"><div class="icon"><i class="bi bi-heart"></i></div><div><div class="val">500+</div><small>Weddings &amp; Events</small></div></div></div>
+                    <div class="col-sm-6"><div class="mini-stat"><div class="icon"><i class="bi bi-geo"></i></div><div><div class="val">40+</div><small>Cities Travelled</small></div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section bg-dark-2">
+    <div class="container">
+        <div class="section-title" data-aos="fade-up">
+            <span class="eyebrow">Our Approach</span>
+            <h2>How We Work</h2>
+            <div class="divider"></div>
+        </div>
+        <div class="row g-4 text-center">
+            @{
+                var steps = new[] {
+                    ("bi-chat-dots", "1. Inquiry", "Send us your event details from your account or WhatsApp."),
+                    ("bi-cup-hot", "2. Meet & Plan", "We discuss your story, style, locations and timeline."),
+                    ("bi-camera", "3. The Shoot", "We capture every emotion – candid, traditional and cinematic."),
+                    ("bi-gift", "4. Delivery", "Edited photos, films and premium albums delivered on time.")
+                };
+            }
+            @foreach (var (s, i) in steps.Select((s, i) => (s, i)))
+            {
+                <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="@(i * 100)">
+                    <div class="glass-card h-100">
+                        <div class="feature-item justify-content-center mb-3"><div class="icon"><i class="bi @s.Item1"></i></div></div>
+                        <h5 class="text-white">@s.Item2</h5>
+                        <p class="text-muted-2 mb-0 small">@s.Item3</p>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="text-center mt-5">
+            <a class="btn btn-gold" asp-area="Customer" asp-controller="Inquiries" asp-action="Create">Start Your Story</a>
+        </div>
+    </div>
+</section>

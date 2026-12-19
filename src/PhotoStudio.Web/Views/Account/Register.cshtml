@@ -1,0 +1,83 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create Account";
+    ViewData["HideHeader"] = true;
+}
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card mx-auto" style="max-width:1050px" data-aos="zoom-in">
+            <div class="auth-img" style="background-image:url('https://picsum.photos/seed/register-side/900/1300')">
+                <div class="caption">
+                    <span class="hero-eyebrow">Join us</span>
+                    <h2 class="text-white mt-2">Let’s begin your story.</h2>
+                    <ul class="list-unstyled text-light opacity-75 mb-0 small">
+                        <li class="mb-1"><i class="bi bi-check2-circle text-gold me-2"></i>Send booking inquiries in seconds</li>
+                        <li class="mb-1"><i class="bi bi-check2-circle text-gold me-2"></i>Instant updates on WhatsApp</li>
+                        <li><i class="bi bi-check2-circle text-gold me-2"></i>Rate &amp; review your experience</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="auth-form">
+                <h2 class="text-white mb-1">Create account</h2>
+                <p class="text-muted-2 mb-4">It only takes a minute.</p>
+
+                <form asp-action="Register" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <input asp-for="FullName" class="form-control" placeholder="Full name" autocomplete="name" />
+                                <label asp-for="FullName"></label>
+                            </div>
+                            <span asp-validation-for="FullName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Email" class="form-control" placeholder="Email" autocomplete="email" />
+                                <label asp-for="Email"></label>
+                            </div>
+                            <span asp-validation-for="Email"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="MobileNumber" class="form-control" placeholder="Mobile" inputmode="tel" autocomplete="tel" />
+                                <label asp-for="MobileNumber"><i class="bi bi-whatsapp text-success me-1"></i>Mobile (WhatsApp)</label>
+                            </div>
+                            <span asp-validation-for="MobileNumber"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <input asp-for="City" class="form-control" placeholder="City" />
+                                <label asp-for="City">City (optional)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="Password" class="form-control" placeholder="Password" autocomplete="new-password" />
+                                <label asp-for="Password"></label>
+                            </div>
+                            <span asp-validation-for="Password"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input asp-for="ConfirmPassword" class="form-control" placeholder="Confirm" autocomplete="new-password" />
+                                <label asp-for="ConfirmPassword"></label>
+                            </div>
+                            <span asp-validation-for="ConfirmPassword"></span>
+                        </div>
+                        <div class="col-12"><small class="text-muted-2">Password: min 6 characters with at least one number.</small></div>
+                        <div class="col-12">
+                            <button class="btn btn-gold w-100"><i class="bi bi-person-plus me-2"></i>Register</button>
+                        </div>
+                    </div>
+                    <p class="text-center text-muted-2 mt-3 mb-0">Already have an account? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Login</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

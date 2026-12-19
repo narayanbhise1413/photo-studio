@@ -1,0 +1,37 @@
+@model List<CategoryDto>
+@{
+    ViewData["Title"] = "Categories";
+}
+@section TopActions {
+    <a class="btn btn-gold btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New Category</a>
+}
+@if (!Model.Any())
+{
+    <div class="panel empty-state"><i class="bi bi-folder2"></i>No categories yet. <a asp-action="Create">Create your first album</a>.</div>
+}
+<div class="row g-3">
+    @foreach (var c in Model)
+    {
+        <div class="col-sm-6 col-lg-4 col-xxl-3">
+            <div class="panel p-0 overflow-hidden h-100 d-flex flex-column">
+                <div class="position-relative">
+                    <img src="@(c.CoverImageUrl ?? "https://picsum.photos/seed/" + c.Slug + "/600/400")" alt="@c.Name" class="w-100" style="aspect-ratio:16/10;object-fit:cover" loading="lazy" />
+                    <span class="badge position-absolute top-0 start-0 m-2 @(c.IsActive ? "bg-success" : "bg-secondary")">@(c.IsActive ? "Active" : "Hidden")</span>
+                    <span class="badge bg-dark position-absolute top-0 end-0 m-2">#@c.DisplayOrder</span>
+                </div>
+                <div class="p-3 flex-grow-1">
+                    <h5 class="text-white mb-1">@c.Name</h5>
+                    <small class="text-muted-2 d-block mb-2"><i class="bi bi-images me-1"></i>@c.PhotoCount photos · /gallery/@c.Slug</small>
+                    <p class="small text-muted-2 mb-0">@c.Description</p>
+                </div>
+                <div class="d-flex gap-2 p-3 pt-0">
+                    <a class="btn btn-sm btn-outline-light flex-fill" asp-controller="Photos" asp-action="Index" asp-route-categoryId="@c.Id"><i class="bi bi-images"></i> Photos</a>
+                    <a class="btn btn-sm btn-outline-gold" asp-action="Edit" asp-route-id="@c.Id" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="Delete “@c.Name” and all @c.PhotoCount photos inside it?">
+                        <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

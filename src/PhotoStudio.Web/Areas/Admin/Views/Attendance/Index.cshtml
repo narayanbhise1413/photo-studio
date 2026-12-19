@@ -1,0 +1,132 @@
+@model AdminAttendanceViewModel
+@{
+    ViewData["Title"] = "Attendance Approval";
+}
+@section TopActions {
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <a class="btn btn-outline-gold btn-sm" asp-action="Rules"><i class="bi bi-geo-alt me-1"></i><span class="d-none d-sm-inline">Selfie &amp; GPS rules</span></a>
+    }
+}
+<div class="panel mb-3">
+    <div class="status-tabs mb-3">
+        <a asp-action="Index" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-employeeId="@Model.EmployeeId" class="@(Model.Status == null ? "active" : "")">All</a>
+        @foreach (var s in Enum.GetValues<AttendanceStatus>())
+        {
+            <a asp-action="Index" asp-route-status="@s" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-employeeId="@Model.EmployeeId" class="@(Model.Status == s ? "active" : "")">@s</a>
+        }
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label small mb-1">Employee</label>
+            <select name="employeeId" asp-items="Model.Employees" class="form-select form-select-sm"><option value="">All employees</option></select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <label class="form-label small mb-1">From</label>
+            <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-lg-2">
+            <label class="form-label small mb-1">To</label>
+            <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-sm btn-outline-gold"><i class="bi bi-funnel"></i> Filter</button>
+            <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Clear</a>
+        </div>
+    </form>
+</div>
+
+<form asp-action="ApproveSelected" method="post" id="bulkForm"></form>
+<div class="panel">
+    @if (!Model.Items.Items.Any())
+    {
+        <div class="empty-state"><i class="bi bi-fingerprint"></i>No attendance found.</div>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <span class="text-muted-2 small">@Model.Items.TotalCount record(s)</span>
+            <button form="bulkForm" class="btn btn-sm btn-success" id="bulkBtn" disabled><i class="bi bi-check2-all me-1"></i>Approve selected (<span id="bulkCount">0</span>)</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:32px"><input type="checkbox" class="form-check-input" id="checkAll" title="Select all pending" /></th>
+                        <th>Employee</th><th>Date</th><th>In / Out</th><th class="d-none d-md-table-cell">Worked</th><th>Status</th><th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Items.Items)
+                    {
+                        <tr>
+                            <td>
+                                @if (a.Status == AttendanceStatus.Pending)
+                                {
+                                    <input type="checkbox" class="form-check-input row-check" name="ids" value="@a.Id" form="bulkForm" />
+                                }
+                            </td>
+                            <td>
+                                <div class="text-white">@a.EmployeeName</div>
+                                <small class="text-gold">@a.EmployeeCode</small> <small class="text-muted-2">@a.DepartmentName</small>
+                            </td>
+                            <td class="small">@a.Date.ToString("dd MMM yyyy")<br /><span class="text-muted-2">@a.Date.DayOfWeek</span></td>
+                            <td class="small text-nowrap">
+                                <i class="bi bi-box-arrow-in-right text-success"></i> @Ui.Time(a.CheckInAt)
+                                @if (a.IsLate) { <span class="badge bg-warning text-dark ms-1">Late</span> }
+                                <br /><i class="bi bi-box-arrow-right text-danger"></i> @Ui.Time(a.CheckOutAt)
+                                @if (!string.IsNullOrEmpty(a.Note)) { <div class="text-muted-2 fst-italic" title="Employee note">“@a.Note”</div> }
+                            </td>
+                            <td class="d-none d-md-table-cell small">
+                                @Ui.Duration(a.Worked)
+                                <div class="d-flex gap-2 mt-1">
+                                    @if (a.HasSelfie) { <a asp-action="Selfie" asp-route-id="@a.Id" target="_blank" title="Selfie"><i class="bi bi-person-square"></i></a> }
+                                    @if (a.Latitude is { } lat && a.Longitude is { } lng)
+                                    {
+                                        <a href="https://www.google.com/maps?q=@(FormattableString.Invariant($"{lat},{lng}"))" target="_blank" rel="noopener" title="Location"><i class="bi bi-geo-alt"></i> @(a.AtShoot ? "On shoot" : a.DistanceMeters is { } m ? $"{m} m" : "Map")</a>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill @Ui.StatusClass(a.Status)">@a.Status</span>
+                                @if (!string.IsNullOrEmpty(a.AdminRemark)) { <div class="small text-muted-2 mt-1">@a.AdminRemark</div> }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (a.Status != AttendanceStatus.Approved)
+                                {
+                                    <form class="d-inline" asp-action="Review" asp-route-id="@a.Id" method="post">
+                                        <input type="hidden" name="approve" value="true" />
+                                        <button class="btn btn-sm btn-outline-success" title="Approve"><i class="bi bi-check2"></i></button>
+                                    </form>
+                                }
+                                @if (a.Status != AttendanceStatus.Rejected)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-warning" title="Reject" data-review="@Url.Action("Review", new { id = a.Id })" data-approve="false"
+                                            data-title="Reject attendance of @a.EmployeeName on @a.Date.ToString("dd MMM")?"><i class="bi bi-x-lg"></i></button>
+                                }
+                                <form class="d-inline" asp-action="Delete" asp-route-id="@a.Id" method="post" data-confirm="Remove attendance of @a.EmployeeName on @a.Date.ToString("dd MMM yyyy")? They will be able to check in again for that day.">
+                                    <button class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pager" model="new PagerModel(Model.Items.PageNumber, Model.Items.TotalPages)" />
+
+@section Scripts {
+    <partial name="_ReviewModal" />
+    <script>
+        (function () {
+            const checks = [...document.querySelectorAll(".row-check")];
+            const btn = document.getElementById("bulkBtn"), count = document.getElementById("bulkCount");
+            const update = () => { const n = checks.filter(c => c.checked).length; if (btn) { btn.disabled = n === 0; count.textContent = n; } };
+            checks.forEach(c => c.addEventListener("change", update));
+            document.getElementById("checkAll")?.addEventListener("change", e => { checks.forEach(c => c.checked = e.target.checked); update(); });
+        })();
+    </script>
+}

@@ -1,0 +1,60 @@
+@model AdminBillsViewModel
+@{
+    ViewData["Title"] = "Customer Payments";
+    var o = Model.Overview;
+}
+@section TopActions {
+    <a class="btn btn-gold btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i><span class="d-none d-sm-inline">New Bill</span></a>
+}
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-4"><div class="kpi"><div class="icon ic-gold"><i class="bi bi-receipt"></i></div><div><div class="val">@Ui.Money(o.Total)</div><small>Total Amount</small></div></div></div>
+    <div class="col-6 col-md-4"><div class="kpi"><div class="icon ic-green"><i class="bi bi-cash-stack"></i></div><div><div class="val">@Ui.Money(o.Paid)</div><small>Received</small></div></div></div>
+    <div class="col-6 col-md-4"><div class="kpi"><div class="icon ic-pink"><i class="bi bi-hourglass-split"></i></div><div><div class="val">@Ui.Money(o.Remaining)</div><small>Remaining</small></div></div></div>
+</div>
+
+<div class="panel mb-3 d-flex flex-column flex-lg-row gap-3 justify-content-between">
+    <div class="status-tabs">
+        <a asp-action="Index" asp-route-search="@Model.Search" class="@(Model.Status == null ? "active" : "")">All</a>
+        @foreach (var s in Enum.GetValues<BillStatus>())
+        {
+            <a asp-action="Index" asp-route-status="@s" asp-route-search="@Model.Search" class="@(Model.Status == s ? "active" : "")">@Ui.Label(s)</a>
+        }
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Customer, mobile or event" />
+        <button class="btn btn-sm btn-outline-gold" title="Search"><i class="bi bi-search"></i></button>
+    </form>
+</div>
+
+<div class="panel">
+    @if (!o.Bills.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-receipt"></i>No customer bills found.
+            <div class="mt-3"><a class="btn btn-gold btn-sm" asp-action="Create">New Bill</a></div>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead><tr><th>Customer</th><th class="d-none d-md-table-cell">Work / Event</th><th class="text-end d-none d-sm-table-cell">Total</th><th class="text-end d-none d-sm-table-cell">Paid</th><th class="text-end">Remaining</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var b in o.Bills)
+                    {
+                        <tr>
+                            <td><div class="text-white">@b.CustomerName</div><small class="text-muted-2">@b.MobileNumber</small></td>
+                            <td class="d-none d-md-table-cell">@b.Title<br /><small class="text-muted-2">@b.EventDate?.ToString("dd MMM yyyy")</small></td>
+                            <td class="text-end text-nowrap d-none d-sm-table-cell">@Ui.Money(b.Net)</td>
+                            <td class="text-end text-nowrap text-success d-none d-sm-table-cell">@Ui.Money(b.Paid)</td>
+                            <td class="text-end text-nowrap fw-semibold @(b.Remaining > 0 ? "text-warning" : "text-muted-2")">@Ui.Money(b.Remaining)</td>
+                            <td><span class="badge rounded-pill @Ui.StatusClass(b.Status)">@Ui.Label(b.Status)</span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-gold" asp-action="Details" asp-route-id="@b.Id" title="View payments"><i class="bi bi-eye"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

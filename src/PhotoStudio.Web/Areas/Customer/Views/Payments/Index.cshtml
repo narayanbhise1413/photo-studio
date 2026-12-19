@@ -1,0 +1,92 @@
+@model List<BillDetailsDto>
+@{
+    ViewData["Title"] = "My Payments";
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        @if (!Model.Any())
+        {
+            <div class="glass-card"><div class="empty-state"><i class="bi bi-receipt"></i>No bills yet. Your booking amount and payments will appear here.</div></div>
+        }
+        @foreach (var x in Model)
+        {
+            var b = x.Bill;
+            <div class="glass-card mb-4">
+                <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <h5 class="text-white mb-0">@b.Title</h5>
+                        <small class="text-muted-2">@b.EventDate?.ToString("dd MMM yyyy")</small>
+                        @if (!string.IsNullOrEmpty(b.Note)) { <div class="small">@b.Note</div> }
+                    </div>
+                    <span class="badge rounded-pill align-self-start @Ui.StatusClass(b.Status)">@Ui.Label(b.Status)</span>
+                </div>
+                <div class="row g-3 text-center mb-3">
+                    <div class="col-4"><small class="text-muted-2 d-block">Total</small><b class="text-white">@Ui.Money(b.Net)</b></div>
+                    <div class="col-4"><small class="text-muted-2 d-block">Paid</small><b class="text-success">@Ui.Money(b.Paid)</b></div>
+                    <div class="col-4"><small class="text-muted-2 d-block">Remaining</small><b class="text-gold">@Ui.Money(b.Remaining)</b></div>
+                </div>
+                <div class="progress mb-3" style="height:8px" role="progressbar" aria-label="Paid" aria-valuenow="@b.PaidPercent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width:@b.PaidPercent%"></div></div>
+                @if (ViewBag.CanPayOnline && b.Remaining >= 1)
+                {
+                    <form class="pay-form d-flex gap-2 flex-wrap mb-3" data-id="@b.Id">
+                        <div class="input-group" style="max-width:220px">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" min="1" max="@b.Remaining.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" value="@b.Remaining.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" required aria-label="Amount" />
+                        </div>
+                        <button class="btn btn-gold"><i class="bi bi-credit-card me-1"></i>Pay online</button>
+                        <div class="small text-danger w-100 pay-error" role="alert"></div>
+                    </form>
+                }
+                @if (x.Payments.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle mb-0">
+                            <thead><tr><th>Date</th><th>Paid by</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in x.Payments)
+                                {
+                                    <tr><td class="text-nowrap">@p.Date.ToString("dd MMM yyyy")</td><td>@Ui.Words(p.Mode)<div class="small text-muted-2">@p.Note</div></td><td class="text-end text-success text-nowrap">@Ui.Money(p.Amount)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (ViewBag.CanPayOnline)
+{
+    <form asp-action="Complete" method="post" id="payDone">
+        <input type="hidden" name="razorpay_order_id" /><input type="hidden" name="razorpay_payment_id" /><input type="hidden" name="razorpay_signature" />
+    </form>
+}
+
+@section Scripts {
+    @if (ViewBag.CanPayOnline)
+    {
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        <script>
+            document.querySelectorAll(".pay-form").forEach(form => form.addEventListener("submit", async e => {
+                e.preventDefault();
+                const done = document.getElementById("payDone"), error = form.querySelector(".pay-error"), btn = form.querySelector("button");
+                const token = done.querySelector("input[name=__RequestVerificationToken]").value;
+                error.textContent = ""; btn.disabled = true;
+                try {
+                    const r = await fetch(`@Url.Action("Order")/${form.dataset.id}?amount=${form.querySelector("input").value}`, { method: "POST", headers: { RequestVerificationToken: token } });
+                    const o = await r.json();
+                    if (!r.ok) throw new Error(o.error);
+                    const checkout = new Razorpay({
+                        key: o.key, order_id: o.orderId, amount: o.amount, currency: "INR", name: "@StudioOptions.Value.Name", description: o.title,
+                        prefill: { name: o.name, email: o.email, contact: o.mobile }, theme: { color: "#c8a165" },
+                        handler: res => { for (const k of ["razorpay_order_id", "razorpay_payment_id", "razorpay_signature"]) done.elements[k].value = res[k]; done.submit(); },
+                        modal: { ondismiss: () => btn.disabled = false }
+                    });
+                    checkout.open();
+                } catch (x) { error.textContent = x.message || "Payment could not be started. Please try again."; btn.disabled = false; }
+            }));
+        </script>
+    }
+}

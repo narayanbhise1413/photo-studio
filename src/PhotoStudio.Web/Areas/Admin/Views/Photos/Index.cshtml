@@ -1,0 +1,105 @@
+@model AdminPhotosViewModel
+@{
+    ViewData["Title"] = "Photos";
+}
+@section TopActions {
+    <a class="btn btn-gold btn-sm" asp-action="Upload" asp-route-categoryId="@Model.CategoryId"><i class="bi bi-cloud-upload me-1"></i>Upload</a>
+}
+
+<div class="panel mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-sm-4 col-lg-3">
+            <label class="form-label small">Category</label>
+            <select name="categoryId" asp-items="Model.Categories" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All categories</option>
+            </select>
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <label class="form-label small">Search title</label>
+            <input name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search..." />
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" name="featuredOnly" value="true" id="fo" @(Model.FeaturedOnly ? "checked" : "") onchange="this.form.submit()" />
+                <label class="form-check-label small" for="fo">Featured only</label>
+            </div>
+        </div>
+        <div class="col-lg-3 d-flex gap-2 justify-content-lg-end">
+            <button class="btn btn-sm btn-outline-gold"><i class="bi bi-search"></i> Filter</button>
+            <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Reset</a>
+        </div>
+    </form>
+</div>
+
+<form id="bulkForm" asp-action="DeleteSelected" method="post" data-confirm="Delete all selected photos permanently?">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <span class="text-muted-2 small">@Model.Photos.TotalCount photo(s)</span>
+        <div class="d-flex gap-2 align-items-center">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="selectAll" />
+                <label class="form-check-label small" for="selectAll">Select all</label>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" id="bulkDelete" disabled><i class="bi bi-trash me-1"></i>Delete selected (<span id="selCount">0</span>)</button>
+        </div>
+    </div>
+
+    @if (!Model.Photos.Items.Any())
+    {
+        <div class="panel empty-state"><i class="bi bi-images"></i>No photos found. <a asp-action="Upload">Upload some now</a>.</div>
+    }
+    <div class="photo-grid">
+        @foreach (var p in Model.Photos.Items)
+        {
+            <div class="photo-tile">
+                <input type="checkbox" class="form-check-input tile-check" name="ids" value="@p.Id" />
+                <button type="button" class="tile-star @(p.IsFeatured ? "on" : "")" data-id="@p.Id" title="Toggle featured"><i class="bi @(p.IsFeatured ? "bi-star-fill" : "bi-star")"></i></button>
+                <a href="@p.ImageUrl" class="glightbox" data-gallery="admin" data-title="@p.Title"><img src="@p.ImageUrl" alt="@p.Title" loading="lazy" /></a>
+                <div class="tile-info">
+                    <h6 title="@p.Title">@p.Title</h6>
+                    <small>@p.CategoryName</small>
+                </div>
+                <div class="tile-actions">
+                    <a class="btn btn-sm btn-outline-gold" asp-action="Edit" asp-route-id="@p.Id"><i class="bi bi-pencil"></i></a>
+                    <button type="submit" form="del-@p.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+        }
+    </div>
+</form>
+
+@* Single-delete forms live outside the bulk form (nested forms are invalid HTML). *@
+@foreach (var p in Model.Photos.Items)
+{
+    <form id="del-@p.Id" asp-action="Delete" asp-route-id="@p.Id" method="post" data-confirm="Delete “@p.Title”?" class="d-none"></form>
+}
+<form id="tokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+<partial name="_Pager" model="new PagerModel(Model.Photos.PageNumber, Model.Photos.TotalPages)" />
+
+@section Scripts {
+    <script>
+        (function () {
+            const checks = [...document.querySelectorAll(".tile-check")];
+            const btn = document.getElementById("bulkDelete"), count = document.getElementById("selCount");
+            const refresh = () => {
+                const n = checks.filter(c => c.checked).length;
+                count.textContent = n; btn.disabled = n === 0;
+                checks.forEach(c => c.closest(".photo-tile").classList.toggle("selected", c.checked));
+            };
+            checks.forEach(c => c.addEventListener("change", refresh));
+            document.getElementById("selectAll").addEventListener("change", e => { checks.forEach(c => c.checked = e.target.checked); refresh(); });
+
+            // AJAX toggle featured
+            const token = document.querySelector("#tokenForm input[name=__RequestVerificationToken]").value;
+            document.querySelectorAll(".tile-star").forEach(b => b.addEventListener("click", async () => {
+                const res = await fetch("@Url.Action("ToggleFeatured")/" + b.dataset.id, {
+                    method: "POST", headers: { "X-Requested-With": "XMLHttpRequest", "RequestVerificationToken": token }
+                });
+                if (!res.ok) return;
+                const { featured } = await res.json();
+                b.classList.toggle("on", featured);
+                b.innerHTML = `<i class="bi ${featured ? "bi-star-fill" : "bi-star"}"></i>`;
+            }));
+        })();
+    </script>
+}

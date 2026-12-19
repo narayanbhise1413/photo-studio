@@ -1,0 +1,37 @@
+@model ContactFormViewModel
+<form asp-area="" asp-controller="Home" asp-action="Contact" method="post" class="glass-card">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="form-floating">
+                <input asp-for="Name" class="form-control" placeholder="Your name" />
+                <label asp-for="Name"></label>
+            </div>
+            <span asp-validation-for="Name"></span>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <input asp-for="MobileNumber" class="form-control" placeholder="Mobile" inputmode="tel" />
+                <label asp-for="MobileNumber"></label>
+            </div>
+            <span asp-validation-for="MobileNumber"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-floating">
+                <input asp-for="Email" class="form-control" placeholder="Email" />
+                <label asp-for="Email">Email (optional)</label>
+            </div>
+            <span asp-validation-for="Email"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-floating">
+                <textarea asp-for="Message" class="form-control" placeholder="Message" style="height:140px"></textarea>
+                <label asp-for="Message"></label>
+            </div>
+            <span asp-validation-for="Message"></span>
+        </div>
+        <div class="col-12">
+            <button class="btn btn-gold w-100"><i class="bi bi-send me-2"></i>Send Message</button>
+        </div>
+    </div>
+</form>

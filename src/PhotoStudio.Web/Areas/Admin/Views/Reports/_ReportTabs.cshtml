@@ -1,0 +1,7 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="status-tabs mb-3">
+    <a asp-action="Daily" class="@(action == "Daily" ? "active" : "")"><i class="bi bi-calendar-day me-1"></i>Daily Report</a>
+    <a asp-action="Monthly" class="@(action == "Monthly" ? "active" : "")"><i class="bi bi-calendar-month me-1"></i>Monthly Report</a>
+</div>

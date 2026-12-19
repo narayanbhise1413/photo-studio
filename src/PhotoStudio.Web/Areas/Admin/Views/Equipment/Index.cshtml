@@ -1,0 +1,87 @@
+@model EquipmentOverviewDto
+@{
+    ViewData["Title"] = "Equipment";
+    var today = StudioClock.Today.ToString("yyyy-MM-dd");
+}
+<details class="panel mb-3">
+    <summary class="text-gold"><i class="bi bi-plus-lg me-1"></i>Add equipment</summary>
+    <form asp-action="Save" method="post" class="row g-2 mt-2">
+        <input type="hidden" name="isActive" value="true" />
+        <div class="col-md-4"><input name="name" class="form-control" maxlength="100" required placeholder="Name, e.g. Sony A7 IV" aria-label="Name" /></div>
+        <div class="col-md-3"><input name="category" class="form-control" maxlength="60" placeholder="Type, e.g. Camera" aria-label="Type" /></div>
+        <div class="col-md-3"><input name="serialNumber" class="form-control" maxlength="80" placeholder="Serial number" aria-label="Serial number" /></div>
+        <div class="col-md-2"><button class="btn btn-gold w-100">Add</button></div>
+    </form>
+</details>
+
+<div class="panel mb-3">
+    @if (!Model.Items.Any())
+    {
+        <div class="empty-state"><i class="bi bi-camera2"></i>No equipment yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom align-middle mb-0">
+                <thead><tr><th>Equipment</th><th>Where is it?</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr class="@(e.IsActive ? "" : "opacity-50")">
+                            <td><div class="text-white">@e.Name</div><small class="text-muted-2">@e.Category @(e.SerialNumber != null ? "· " + e.SerialNumber : "")</small></td>
+                            <td>
+                                @if (e.Loan is { } l)
+                                {
+                                    <span class="badge @(l.IsOverdue ? "bg-danger" : "bg-warning text-dark")">@l.EmployeeName</span>
+                                    <div class="small text-muted-2">since @StudioClock.ToLocal(l.IssuedAt).ToString("dd MMM")@(l.DueOn is { } due ? ", return by " + due.ToString("dd MMM") : "") @(l.IsOverdue ? "– LATE" : "")@(l.Note != null ? " · " + l.Note : "")</div>
+                                }
+                                else
+                                {
+                                    <span class="badge @(e.IsActive ? "bg-success" : "bg-secondary")">@(e.IsActive ? "In studio" : "Not in use")</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (e.Loan is { } loan)
+                                {
+                                    <form asp-action="Return" asp-route-id="@loan.Id" method="post"><button class="btn btn-sm btn-success">Returned</button></form>
+                                }
+                                else
+                                {
+                                    <div class="d-flex gap-2 justify-content-end flex-wrap">
+                                        @if (e.IsActive && Model.Employees.Any())
+                                        {
+                                            <form asp-action="Issue" asp-route-id="@e.Id" method="post" class="d-flex gap-1 flex-wrap justify-content-end">
+                                                <select name="employeeId" class="form-select form-select-sm" style="width:140px" aria-label="Employee">
+                                                    @foreach (var x in Model.Employees) { <option value="@x.Id">@x.FullName</option> }
+                                                </select>
+                                                <input name="dueOn" type="date" min="@today" class="form-control form-control-sm" style="width:145px" title="Return by (optional)" aria-label="Return by" />
+                                                <button class="btn btn-sm btn-gold">Give</button>
+                                            </form>
+                                        }
+                                        <form asp-action="Save" method="post">
+                                            <input type="hidden" name="id" value="@e.Id" /><input type="hidden" name="name" value="@e.Name" /><input type="hidden" name="category" value="@e.Category" /><input type="hidden" name="serialNumber" value="@e.SerialNumber" />
+                                            <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")" />
+                                            <button class="btn btn-sm btn-outline-secondary" title="@(e.IsActive ? "Sold / broken: take out of use" : "Use again")"><i class="bi @(e.IsActive ? "bi-archive" : "bi-arrow-counterclockwise")"></i></button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+@if (Model.History.Any())
+{
+    <div class="panel">
+        <div class="panel-title">Recently returned</div>
+        <ul class="list-unstyled small mb-0">
+            @foreach (var l in Model.History)
+            {
+                <li class="py-1">@l.EquipmentName – @l.EmployeeName <span class="text-muted-2">(@StudioClock.ToLocal(l.IssuedAt).ToString("dd MMM") → @StudioClock.ToLocal(l.ReturnedAt!.Value).ToString("dd MMM yyyy"))</span></li>
+            }
+        </ul>
+    </div>
+}

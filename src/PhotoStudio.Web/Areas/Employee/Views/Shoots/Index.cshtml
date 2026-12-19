@@ -1,0 +1,41 @@
+@model List<ShootDto>
+@{
+    ViewData["Title"] = "My Shoots";
+    var me = (EmployeeDto)ViewBag.Me;
+    var today = StudioClock.Today;
+    var equipment = (List<LoanDto>)ViewBag.Equipment;
+}
+@if (equipment.Any())
+{
+    <div class="panel mb-3">
+        <div class="panel-title"><span><i class="bi bi-camera2 text-gold me-2"></i>Equipment with me</span></div>
+        @foreach (var l in equipment)
+        {
+            <div class="py-1">@l.EquipmentName <small class="@(l.IsOverdue ? "text-danger" : "text-muted-2")">@(l.DueOn is { } d ? "return by " + d.ToString("dd MMM yyyy") : "")</small></div>
+        }
+    </div>
+}
+@if (!Model.Any())
+{
+    <div class="panel"><div class="empty-state"><i class="bi bi-camera"></i>No shoots assigned to you yet.</div></div>
+}
+@foreach (var s in Model.OrderBy(x => x.EndDate < today).ThenBy(x => x.EndDate < today ? -x.Date.DayNumber : x.Date.DayNumber))
+{
+    var mine = s.Team.First(t => t.EmployeeId == me.Id);
+    <div class="panel mb-3 @(s.EndDate < today ? "opacity-75" : "")">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div>
+                <h5 class="text-white mb-1">@s.Title @if (s.Date <= today && s.EndDate >= today) { <span class="badge bg-warning text-dark">Today</span> }</h5>
+                <div class="text-gold">@s.Date.ToString("ddd, dd MMM yyyy")@(s.EndDate != s.Date ? " – " + s.EndDate.ToString("dd MMM") : "") @s.StartTime?.ToString("hh:mm tt")</div>
+                <div class="small text-muted-2">@s.CustomerName · <a href="tel:@s.MobileNumber">@s.MobileNumber</a></div>
+                @if (s.Location != null) { <div class="small"><i class="bi bi-geo-alt me-1"></i><a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(s.Location)" target="_blank" rel="noopener">@s.Location</a></div> }
+                @if (s.Note != null) { <div class="small mt-1">@s.Note</div> }
+            </div>
+            <div class="text-md-end small">
+                <div>My work: <b class="text-white">@mine.Job</b></div>
+                @if (mine.Fee > 0) { <div>Fee: <b class="text-gold">@Ui.Money(mine.Fee)</b> @(mine.FeeAdded ? "✓ in salary" : "")</div> }
+                <div class="text-muted-2">Team: @string.Join(", ", s.Team.Select(t => t.Name))</div>
+            </div>
+        </div>
+    </div>
+}

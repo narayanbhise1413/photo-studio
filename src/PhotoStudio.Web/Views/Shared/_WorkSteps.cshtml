@@ -1,0 +1,11 @@
+@model WorkStage
+@* Booked → Shoot → Editing → Album → Delivered *@
+<ol class="work-steps" aria-label="Work progress">
+    @foreach (var s in Enum.GetValues<WorkStage>())
+    {
+        <li class="@(s < Model || Model == WorkStage.Delivered ? "done" : s == Model ? "now" : "")" @(s == Model ? "aria-current=step" : "")>
+            <i class="bi @(s switch { WorkStage.Booked => "bi-calendar-check", WorkStage.Shoot => "bi-camera", WorkStage.Editing => "bi-sliders", WorkStage.Album => "bi-book", _ => "bi-gift" })"></i>
+            <span>@s</span>
+        </li>
+    }
+</ol>

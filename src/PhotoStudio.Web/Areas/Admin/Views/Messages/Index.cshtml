@@ -1,0 +1,37 @@
+@using PhotoStudio.Application.Features.Contact
+@using PhotoStudio.Application.Common.Interfaces
+@model List<ContactMessageDto>
+@{
+    ViewData["Title"] = "Contact Messages";
+    var wa = (IWhatsAppService)ViewBag.WhatsApp;
+}
+@if (!Model.Any())
+{
+    <div class="panel empty-state"><i class="bi bi-envelope-open"></i>No messages yet.</div>
+}
+<div class="row g-3">
+    @foreach (var m in Model)
+    {
+        <div class="col-md-6 col-xxl-4">
+            <div class="panel h-100 d-flex flex-column @(m.IsRead ? "opacity-75" : "border-warning-subtle")">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="text-white">@m.Name @if (!m.IsRead) { <span class="badge bg-warning text-dark ms-1">New</span> }</div>
+                        <small class="text-muted-2">@m.MobileNumber @(m.Email != null ? " · " + m.Email : "")</small>
+                    </div>
+                    <small class="text-muted-2 text-nowrap">@Ui.Ago(m.CreatedAt)</small>
+                </div>
+                <p class="small flex-grow-1" style="white-space:pre-line">@m.Message</p>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-whatsapp flex-fill" href="@wa.BuildChatLink(m.MobileNumber, $"Hi {m.Name}, thank you for contacting us. ")" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Reply</a>
+                    <form asp-action="ToggleRead" asp-route-id="@m.Id" method="post">
+                        <button class="btn btn-sm btn-outline-light" title="@(m.IsRead ? "Mark unread" : "Mark read")"><i class="bi @(m.IsRead ? "bi-envelope" : "bi-envelope-open")"></i></button>
+                    </form>
+                    <form asp-action="Delete" asp-route-id="@m.Id" method="post" data-confirm="Delete this message?">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

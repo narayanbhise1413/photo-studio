@@ -1,0 +1,59 @@
+@model PayrollOverviewDto
+@{
+    ViewData["Title"] = "Salary & Payments";
+}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-gold"><i class="bi bi-wallet2"></i></div><div><div class="val">@Ui.Money(Model.TotalDue)</div><small>Total balance to pay</small></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-blue"><i class="bi bi-cash-stack"></i></div><div><div class="val">@Ui.Money(Model.PaidThisMonth)</div><small>Paid this month</small></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-green"><i class="bi bi-plus-circle"></i></div><div><div class="val">@Ui.Money(Model.EarnedThisMonth)</div><small>Salary added this month</small></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="icon ic-pink"><i class="bi bi-arrow-return-left"></i></div><div><div class="val">@Ui.Money(Model.TotalAdvanceOutstanding)</div><small>Advance to recover</small></div></div></div>
+</div>
+
+<div class="panel">
+    @if (!Model.Rows.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-people"></i>No employees yet.
+            <div class="mt-3"><a class="btn btn-gold btn-sm" asp-controller="Employees" asp-action="Create">Create Employee</a></div>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark-custom table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Employee</th><th class="text-end d-none d-md-table-cell">Monthly Salary</th>
+                        <th class="text-end d-none d-lg-table-cell">Earned</th><th class="text-end d-none d-lg-table-cell">Paid</th>
+                        <th class="text-end">Balance Due</th><th class="d-none d-md-table-cell">Last Payment</th><th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        var due = r.Totals.Due;
+                        <tr class="@(r.Employee.IsActive ? "" : "opacity-50")">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar">@Ui.Initials(r.Employee.FullName)</div>
+                                    <div><div class="text-white">@r.Employee.FullName</div><small class="text-gold">@r.Employee.EmployeeCode</small> <small class="text-muted-2">@r.Employee.Designation</small></div>
+                                </div>
+                            </td>
+                            <td class="text-end d-none d-md-table-cell">@(r.Employee.MonthlySalary > 0 ? Ui.Money(r.Employee.MonthlySalary) : "Per shoot")</td>
+                            <td class="text-end d-none d-lg-table-cell text-success">@Ui.Money(r.Totals.Earned)</td>
+                            <td class="text-end d-none d-lg-table-cell text-info">@Ui.Money(r.Totals.Paid)</td>
+                            <td class="text-end">
+                                @if (due > 0) { <span class="badge bg-warning text-dark fs-6">@Ui.Money(due)</span> }
+                                else if (due < 0) { <span class="badge bg-danger fs-6" title="Paid more than earned (advance)">@Ui.Money(due)</span> }
+                                else { <span class="badge bg-success">Settled</span> }
+                            </td>
+                            <td class="d-none d-md-table-cell small text-muted-2">@(r.LastPayment?.ToString("dd MMM yyyy") ?? "—")</td>
+                            <td class="text-end"><a class="btn btn-sm btn-gold" asp-action="Account" asp-route-id="@r.Employee.Id"><i class="bi bi-wallet2 me-1"></i>Account</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<p class="small text-muted-2 mt-3"><i class="bi bi-info-circle me-1"></i>Balance Due = salary + shoot fees + bonus − payments − advances − deductions.</p>

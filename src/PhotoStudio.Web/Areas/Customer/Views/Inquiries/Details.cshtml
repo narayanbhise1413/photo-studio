@@ -1,0 +1,69 @@
+@model InquiryDto
+@{
+    ViewData["Title"] = $"Inquiry #{Model.Id}";
+    var steps = new[] { InquiryStatus.New, InquiryStatus.Contacted, InquiryStatus.Confirmed, InquiryStatus.Completed };
+    var icons = new[] { "bi-send", "bi-telephone", "bi-calendar-check", "bi-camera" };
+    var studio = StudioOptions.Value;
+}
+<section class="section">
+    <div class="container">
+        <partial name="_CustomerNav" />
+        <div class="glass-card" data-aos="fade-up">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <h4 class="text-white mb-1">@(Model.ServiceName ?? "General Inquiry")</h4>
+                    <small class="text-muted-2">Sent on @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+                </div>
+                <span class="badge rounded-pill fs-6 @Ui.StatusClass(Model.Status)">@Model.Status</span>
+            </div>
+
+            @if (Model.Status == InquiryStatus.Cancelled)
+            {
+                <div class="alert alert-danger mt-4 mb-0"><i class="bi bi-x-circle me-2"></i>This inquiry was cancelled.</div>
+            }
+            else
+            {
+                <div class="status-timeline">
+                    @for (var i = 0; i < steps.Length; i++)
+                    {
+                        <div class="step @(Model.Status >= steps[i] ? "done" : "")">
+                            <div class="dot"><i class="bi @icons[i]"></i></div>@steps[i]
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="row g-3 mt-2">
+                <div class="col-sm-6 col-lg-3"><small class="text-muted-2 d-block">Event Date</small>@(Model.EventDate?.ToString("dd MMM yyyy") ?? "—")</div>
+                <div class="col-sm-6 col-lg-3"><small class="text-muted-2 d-block">Location</small>@(Model.EventLocation ?? "—")</div>
+                <div class="col-sm-6 col-lg-3"><small class="text-muted-2 d-block">Budget</small>@(Model.Budget.HasValue ? "₹" + Model.Budget.Value.ToString("N0") : "—")</div>
+                <div class="col-sm-6 col-lg-3"><small class="text-muted-2 d-block">WhatsApp</small>@Model.MobileNumber</div>
+                <div class="col-12"><small class="text-muted-2 d-block">Message</small><p class="mb-0" style="white-space:pre-line">@Model.Message</p></div>
+                @if (!string.IsNullOrEmpty(Model.AdminNote))
+                {
+                    <div class="col-12"><div class="admin-reply"><b class="text-gold"><i class="bi bi-chat-quote me-1"></i>Note from studio:</b> @Model.AdminNote</div></div>
+                }
+            </div>
+
+            <hr class="border-secondary my-4" />
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="https://wa.me/@studio.WhatsAppNumber?text=@Uri.EscapeDataString($"Hi, regarding my inquiry #{Model.Id}...")"><i class="bi bi-whatsapp me-1"></i>Chat about this</a>
+                @if (Model.Status == InquiryStatus.New)
+                {
+                    <a class="btn btn-outline-gold btn-sm" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-1"></i>Edit</a>
+                }
+                @if (Model.Status is InquiryStatus.New or InquiryStatus.Cancelled)
+                {
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete inquiry #@Model.Id?">
+                        <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</button>
+                    </form>
+                }
+                @if (Model.Status == InquiryStatus.Completed)
+                {
+                    <a class="btn btn-gold btn-sm" asp-controller="Feedback" asp-action="Create"><i class="bi bi-star me-1"></i>Rate your experience</a>
+                }
+                <a class="btn btn-outline-secondary btn-sm ms-auto" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,24 @@
+@model List<MyWorkDto>
+@{
+    ViewData["Title"] = "My Shoots";
+}
+<section class="section"><div class="container">
+    <partial name="_CustomerNav" />
+    @if (!Model.Any())
+    {
+        <div class="glass-card"><div class="empty-state"><i class="bi bi-camera"></i>No bookings yet. Your shoot and its progress will appear here.</div></div>
+    }
+    @foreach (var x in Model)
+    {
+        <div class="glass-card mb-4">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+                <div><h5 class="text-white mb-0">@x.Title</h5><small class="text-muted-2">@x.Date.ToString("dd MMM yyyy")@(x.Location != null ? " · " + x.Location : "")</small></div>
+                @if (x.GalleryToken != null)
+                {
+                    <a class="btn btn-gold btn-sm align-self-start" asp-area="" asp-controller="ClientGallery" asp-action="Index" asp-route-token="@x.GalleryToken"><i class="bi bi-images me-1"></i>View photos</a>
+                }
+            </div>
+            <partial name="_WorkSteps" model="x.Stage" />
+        </div>
+    }
+</div></section>
